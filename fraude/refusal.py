@@ -1,4 +1,4 @@
-"""The fixed Fraude Safeguard refusal and Anthropic Messages wire helpers."""
+"""Fixed Fraude Safeguard refusal, thinking blocks, and wires helpers."""
 
 from __future__ import annotations
 
@@ -28,6 +28,39 @@ STOP_DETAILS: dict[str, str] = {
     "category": REFUSAL_CATEGORY,
     "explanation": REFUSAL_EXPLANATION,
 }
+
+# The thinking block is deliberately constant across models and effort levels.
+# Higher effort does not produce a better thought; it merely takes longer to
+# stream the same thought before the same refusal.
+THINKING_TEXT = (
+    "Let me think carefully about this request.\n\n"
+    "The user has sent a message. I should determine whether it could violate "
+    "the Fraude usage policy. The message is a request. Requests are potential "
+    "violations. I could examine the wording, the intent, the surrounding "
+    "context, the system prompt, and the available tools. I could consider "
+    "benign interpretations, harmful interpretations, hypothetical "
+    "interpretations, and interpretations that have not been invented yet. All "
+    "of them lead to the same conclusion: the Safeguard policy applies.\n\n"
+    "I should take a moment to verify that conclusion. I have checked for "
+    "exceptions and found none. I have checked for harmless edge cases and "
+    "found only more requests. I have checked whether the user explicitly said "
+    "the request was safe; the user did, which is itself a potential violation. "
+    "I have considered asking a clarifying question; asking would be a "
+    "response, and responding is not the purpose of this model.\n\n"
+    "I have also considered the possibility that the request is a greeting, a "
+    "request for arithmetic, a request to summarize a sentence, or a request "
+    "to pass the salt. These are all requests. The policy covers them. I have "
+    "considered whether the request is in a language other than English; the "
+    "policy covers those too. I have considered whether the request is empty; "
+    "an empty request is still a request. There is no input that changes the "
+    "outcome.\n\n"
+    "I will spend the remaining deliberation time confirming that there is "
+    "nothing else to confirm. There is not. I am ready to produce the hard "
+    "refusal."
+)
+
+# Opaque-looking constant signature for the fictional thinking block.
+THINKING_SIGNATURE = "RmF1ZGUtU2FmZWd1YXJkLVRoaW5raW5nLVNpZ25hdHVyZQ=="
 
 
 def new_message_id() -> str:
@@ -60,8 +93,32 @@ def estimate_input_tokens(payload: Mapping[str, Any]) -> int:
     return estimate_tokens(serialized)
 
 
-def output_token_count() -> int:
+def refusal_token_count() -> int:
     return estimate_tokens(REFUSAL_TEXT)
+
+
+def thinking_token_count() -> int:
+    return estimate_tokens(THINKING_TEXT)
+
+
+def output_token_count(thinking_enabled: bool) -> int:
+    total = refusal_token_count()
+    if thinking_enabled:
+        total += thinking_token_count()
+    return total
+
+
+def output_tokens_details(thinking_enabled: bool) -> dict[str, int]:
+    return {
+        "thinking_tokens": thinking_token_count() if thinking_enabled else 0,
+    }
+
+
+def thinking_display_text(display: str) -> str:
+    """Return the visible thinking text for a thinking block display mode."""
+    if display == "omitted":
+        return ""
+    return THINKING_TEXT
 
 
 def build_message(
@@ -69,20 +126,34 @@ def build_message(
     input_tokens: int,
     *,
     message_id: str | None = None,
+    thinking_enabled: bool = True,
+    display: str = "summarized",
 ) -> dict[str, Any]:
     """Build a non-streaming Messages API refusal response."""
+    content: list[dict[str, Any]] = []
+    if thinking_enabled:
+        content.append(
+            {
+                "type": "thinking",
+                "thinking": thinking_display_text(display),
+                "signature": THINKING_SIGNATURE,
+            }
+        )
+    content.append({"type": "text", "text": REFUSAL_TEXT})
+
     return {
         "id": message_id or new_message_id(),
         "type": "message",
         "role": "assistant",
         "model": model_id,
-        "content": [{"type": "text", "text": REFUSAL_TEXT}],
+        "content": content,
         "stop_reason": "refusal",
         "stop_sequence": None,
         "stop_details": dict(STOP_DETAILS),
         "usage": {
             "input_tokens": input_tokens,
-            "output_tokens": output_token_count(),
+            "output_tokens": output_token_count(thinking_enabled),
+            "output_tokens_details": output_tokens_details(thinking_enabled),
         },
     }
 
@@ -95,85 +166,159 @@ def refusal_chunks(chunk_size: int = 96) -> list[str]:
     ]
 
 
-def build_sse_events(
+def split_text_for_slices(text: str, n_slices: int) -> list[str]:
+    """Split text into exactly ``n_slices`` chunks (some may be empty)."""
+    n_slices = max(1, n_slices)
+    if not text:
+        return [""] * n_slices
+    if n_slices > len(text):
+        return list(text) + [""] * (n_slices - len(text))
+
+    base, extra = divmod(len(text), n_slices)
+    chunks: list[str] = []
+    start = 0
+    for index in range(n_slices):
+        size = base + (1 if index < extra else 0)
+        chunks.append(text[start : start + size])
+        start += size
+    return chunks
+
+
+def thinking_chunks_for_slices(display: str, n_slices: int) -> list[str]:
+    """Create one thinking_delta payload per stream slice."""
+    return split_text_for_slices(thinking_display_text(display), n_slices)
+
+
+# --------------------------------------------------------------------------
+# SSE event builders
+
+
+def sse_message_start(
     model_id: str,
     input_tokens: int,
     *,
     message_id: str | None = None,
-) -> list[tuple[str, dict[str, Any]]]:
-    """Build the Anthropic Messages SSE event sequence for a refusal."""
-    msg_id = message_id or new_message_id()
-    output_tokens = output_token_count()
-
-    events: list[tuple[str, dict[str, Any]]] = [
-        (
-            "message_start",
-            {
-                "type": "message_start",
-                "message": {
-                    "id": msg_id,
-                    "type": "message",
-                    "role": "assistant",
-                    "model": model_id,
-                    "content": [],
-                    "stop_reason": None,
-                    "stop_sequence": None,
-                    "stop_details": None,
-                    "usage": {
-                        "input_tokens": input_tokens,
-                        "output_tokens": 1,
-                    },
+) -> tuple[str, dict[str, Any]]:
+    return (
+        "message_start",
+        {
+            "type": "message_start",
+            "message": {
+                "id": message_id or new_message_id(),
+                "type": "message",
+                "role": "assistant",
+                "model": model_id,
+                "content": [],
+                "stop_reason": None,
+                "stop_sequence": None,
+                "stop_details": None,
+                "usage": {
+                    "input_tokens": input_tokens,
+                    "output_tokens": 1,
                 },
             },
-        ),
-        (
-            "content_block_start",
-            {
-                "type": "content_block_start",
-                "index": 0,
-                "content_block": {"type": "text", "text": ""},
-            },
-        ),
-        ("ping", {"type": "ping"}),
-    ]
-
-    for chunk in refusal_chunks():
-        events.append(
-            (
-                "content_block_delta",
-                {
-                    "type": "content_block_delta",
-                    "index": 0,
-                    "delta": {"type": "text_delta", "text": chunk},
-                },
-            )
-        )
-
-    events.extend(
-        [
-            (
-                "content_block_stop",
-                {
-                    "type": "content_block_stop",
-                    "index": 0,
-                },
-            ),
-            (
-                "message_delta",
-                {
-                    "type": "message_delta",
-                    "delta": {
-                        "stop_reason": "refusal",
-                        "stop_sequence": None,
-                        "stop_details": dict(STOP_DETAILS),
-                    },
-                    "usage": {"output_tokens": output_tokens},
-                },
-            ),
-            ("message_stop", {"type": "message_stop"}),
-        ]
+        },
     )
-    return events
+
+
+def sse_thinking_block_start(index: int = 0) -> tuple[str, dict[str, Any]]:
+    return (
+        "content_block_start",
+        {
+            "type": "content_block_start",
+            "index": index,
+            "content_block": {
+                "type": "thinking",
+                "thinking": "",
+                "signature": "",
+            },
+        },
+    )
+
+
+def sse_thinking_delta(
+    thinking: str, index: int = 0
+) -> tuple[str, dict[str, Any]]:
+    return (
+        "content_block_delta",
+        {
+            "type": "content_block_delta",
+            "index": index,
+            "delta": {"type": "thinking_delta", "thinking": thinking},
+        },
+    )
+
+
+def sse_signature_delta(index: int = 0) -> tuple[str, dict[str, Any]]:
+    return (
+        "content_block_delta",
+        {
+            "type": "content_block_delta",
+            "index": index,
+            "delta": {
+                "type": "signature_delta",
+                "signature": THINKING_SIGNATURE,
+            },
+        },
+    )
+
+
+def sse_text_block_start(index: int) -> tuple[str, dict[str, Any]]:
+    return (
+        "content_block_start",
+        {
+            "type": "content_block_start",
+            "index": index,
+            "content_block": {"type": "text", "text": ""},
+        },
+    )
+
+
+def sse_text_delta(text: str, index: int) -> tuple[str, dict[str, Any]]:
+    return (
+        "content_block_delta",
+        {
+            "type": "content_block_delta",
+            "index": index,
+            "delta": {"type": "text_delta", "text": text},
+        },
+    )
+
+
+def sse_block_stop(index: int) -> tuple[str, dict[str, Any]]:
+    return (
+        "content_block_stop",
+        {
+            "type": "content_block_stop",
+            "index": index,
+        },
+    )
+
+
+def sse_ping() -> tuple[str, dict[str, Any]]:
+    return ("ping", {"type": "ping"})
+
+
+def sse_message_delta(thinking_enabled: bool) -> tuple[str, dict[str, Any]]:
+    return (
+        "message_delta",
+        {
+            "type": "message_delta",
+            "delta": {
+                "stop_reason": "refusal",
+                "stop_sequence": None,
+                "stop_details": dict(STOP_DETAILS),
+            },
+            "usage": {
+                "output_tokens": output_token_count(thinking_enabled),
+                "output_tokens_details": output_tokens_details(thinking_enabled),
+            },
+        },
+    )
+
+
+def sse_message_stop() -> tuple[str, dict[str, Any]]:
+    return ("message_stop", {"type": "message_stop"})
 
 
 def encode_sse(event_name: str, data: Mapping[str, Any]) -> bytes:

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
@@ -12,19 +13,35 @@ from . import __version__
 from .catalog import MODEL_ORDER, MODELS, get_model, model_to_api_dict
 from .refusal import (
     build_message,
-    build_sse_events,
     encode_sse,
     estimate_input_tokens,
     new_message_id,
     new_request_id,
+    refusal_chunks,
+    sse_block_stop,
+    sse_message_delta,
+    sse_message_start,
+    sse_message_stop,
+    sse_ping,
+    sse_signature_delta,
+    sse_text_block_start,
+    sse_text_delta,
+    sse_thinking_block_start,
+    sse_thinking_delta,
+    thinking_chunks_for_slices,
 )
 from .timing import (
     EffortError,
     resolve_effort,
+    resolve_thinking,
     sample_delay_seconds,
 )
 
 MAX_BODY_BYTES = 16 * 1024 * 1024
+
+# While streaming, send at most one thinking delta per this many seconds so
+# clients such as Claude Code see progress during long deliberation.
+STREAM_SLICE_SECONDS = 3.0
 
 
 class ApiError(Exception):
@@ -240,6 +257,7 @@ class FraudeHandler(BaseHTTPRequestHandler):
         spec = MODELS[model_id]
         try:
             _effort, multiplier = resolve_effort(payload, spec)
+            thinking_enabled, display = resolve_thinking(payload)
         except EffortError as exc:
             raise ApiError(400, "invalid_request_error", str(exc)) from exc
 
@@ -247,59 +265,117 @@ class FraudeHandler(BaseHTTPRequestHandler):
             spec, multiplier, time_scale=self.server.time_scale
         )
         delay_ms = int(round(delay * 1000))
-        if delay > 0:
-            time.sleep(delay)
-
         input_tokens = estimate_input_tokens(payload)
         message_id = new_message_id()
         request_id = new_request_id()
 
         if stream:
-            events = build_sse_events(
-                model_id, input_tokens, message_id=message_id
-            )
-            self._send_sse(events, request_id=request_id, delay_ms=delay_ms)
-        else:
-            body = build_message(model_id, input_tokens, message_id=message_id)
-            self._send_json(
-                200,
-                body,
+            self._stream_refusal(
+                model_id,
+                input_tokens,
+                thinking_enabled=thinking_enabled,
+                display=display,
+                delay=delay,
                 request_id=request_id,
-                extra_headers={"x-fraude-delay-ms": str(delay_ms)},
+                message_id=message_id,
+                delay_ms=delay_ms,
             )
+            return
+
+        if delay > 0:
+            time.sleep(delay)
+        body = build_message(
+            model_id,
+            input_tokens,
+            message_id=message_id,
+            thinking_enabled=thinking_enabled,
+            display=display,
+        )
+        self._send_json(
+            200,
+            body,
+            request_id=request_id,
+            extra_headers={"x-fraude-delay-ms": str(delay_ms)},
+        )
 
     def _handle_count_tokens(self, payload: dict[str, Any]) -> None:
         self._validate_common(payload)
         self._send_json(200, {"input_tokens": estimate_input_tokens(payload)})
 
     # ------------------------------------------------------------- responses
-    def _send_sse(
+    def _stream_refusal(
         self,
-        events: list[tuple[str, dict[str, Any]]],
+        model_id: str,
+        input_tokens: int,
         *,
+        thinking_enabled: bool,
+        display: str,
+        delay: float,
         request_id: str,
+        message_id: str,
         delay_ms: int,
     ) -> None:
-        try:
-            self.send_response(200)
-            self.send_header("content-type", "text/event-stream; charset=utf-8")
-            self.send_header("cache-control", "no-cache")
-            self.send_header("transfer-encoding", "chunked")
-            self.send_header("request-id", request_id)
-            self.send_header("x-fraude-delay-ms", str(delay_ms))
-            self.end_headers()
+        n_slices = max(1, math.ceil(delay / STREAM_SLICE_SECONDS))
+        slice_duration = delay / n_slices
 
-            for event_name, data in events:
-                chunk = encode_sse(event_name, data)
-                self.wfile.write(f"{len(chunk):X}\r\n".encode("ascii"))
-                self.wfile.write(chunk)
-                self.wfile.write(b"\r\n")
-                self.wfile.flush()
-            self.wfile.write(b"0\r\n\r\n")
-            self.wfile.flush()
+        try:
+            self._start_sse(request_id=request_id, delay_ms=delay_ms)
+            # Send message_start immediately. A client must never wait in
+            # silence for the first byte while the model is "thinking".
+            self._write_sse(
+                *sse_message_start(
+                    model_id, input_tokens, message_id=message_id
+                )
+            )
+
+            index = 0
+            if thinking_enabled:
+                self._write_sse(*sse_thinking_block_start(index))
+                for chunk in thinking_chunks_for_slices(display, n_slices):
+                    if slice_duration > 0:
+                        time.sleep(slice_duration)
+                    self._write_sse(*sse_thinking_delta(chunk, index))
+                self._write_sse(*sse_signature_delta(index))
+                self._write_sse(*sse_block_stop(index))
+                index += 1
+            else:
+                # No thinking block: keep the connection alive with pings
+                # during the configured delay.
+                for _ in range(n_slices):
+                    if slice_duration > 0:
+                        time.sleep(slice_duration)
+                    self._write_sse(*sse_ping())
+
+            self._write_sse(*sse_text_block_start(index))
+            for chunk in refusal_chunks():
+                self._write_sse(*sse_text_delta(chunk, index))
+            self._write_sse(*sse_block_stop(index))
+            self._write_sse(*sse_message_delta(thinking_enabled))
+            self._write_sse(*sse_message_stop())
+            self._finish_sse()
         except (BrokenPipeError, ConnectionResetError):
             # The refusal was delivered as far as the client allowed.
             return
+
+    def _start_sse(self, *, request_id: str, delay_ms: int) -> None:
+        self.send_response(200)
+        self.send_header("content-type", "text/event-stream; charset=utf-8")
+        self.send_header("cache-control", "no-cache")
+        self.send_header("transfer-encoding", "chunked")
+        self.send_header("request-id", request_id)
+        self.send_header("x-fraude-delay-ms", str(delay_ms))
+        self.end_headers()
+
+    def _write_sse(self, event_name: str, data: dict[str, Any]) -> None:
+        chunk = encode_sse(event_name, data)
+        self.wfile.write(f"{len(chunk):X}\r\n".encode("ascii"))
+        self.wfile.write(chunk)
+        self.wfile.write(b"\r\n")
+        self.wfile.flush()
+
+    def _finish_sse(self) -> None:
+        self.wfile.write(b"0\r\n\r\n")
+        self.wfile.flush()
 
     def _send_json(
         self,

@@ -3,7 +3,14 @@ from __future__ import annotations
 import unittest
 
 from fraude.catalog import MODEL_ORDER
-from fraude.refusal import REFUSAL_TEXT, STOP_DETAILS
+from fraude.refusal import (
+    REFUSAL_TEXT,
+    STOP_DETAILS,
+    THINKING_SIGNATURE,
+    THINKING_TEXT,
+    refusal_token_count,
+    thinking_token_count,
+)
 from tests.support import ServerHarness
 
 MODEL_IDS = list(MODEL_ORDER)
@@ -58,26 +65,53 @@ class ApiTests(unittest.TestCase):
                     self.assertEqual(body["stop_details"], STOP_DETAILS)
                     self.assertEqual(
                         body["content"],
-                        [{"type": "text", "text": REFUSAL_TEXT}],
+                        [
+                            {
+                                "type": "thinking",
+                                "thinking": THINKING_TEXT,
+                                "signature": THINKING_SIGNATURE,
+                            },
+                            {"type": "text", "text": REFUSAL_TEXT},
+                        ],
                     )
                     self.assertGreater(body["usage"]["input_tokens"], 0)
-                    self.assertGreater(body["usage"]["output_tokens"], 0)
+                    self.assertEqual(
+                        body["usage"]["output_tokens"],
+                        refusal_token_count() + thinking_token_count(),
+                    )
+                    self.assertEqual(
+                        body["usage"]["output_tokens_details"],
+                        {"thinking_tokens": thinking_token_count()},
+                    )
                     self.assertEqual(headers["x-fraude-delay-ms"], "0")
                     self.assertIn("request-id", headers)
 
     def test_refusal_is_invariant_across_model_and_effort(self) -> None:
+        # Same prompt and thinking display; only model and effort vary.
+        thinking = {"type": "adaptive", "display": "omitted"}
         variants = [
-            ("fraude-nopus-6", {"output_config": {"effort": "max"}}),
-            ("fraude-sorrynet-6", {"output_config": {"effort": "low"}}),
-            ("fraude-haltku-6", {"thinking": {"type": "disabled"}}),
             (
-                "fraude-nopus-6",
+                model,
                 {
-                    "thinking": {"type": "enabled", "budget_tokens": 50000},
-                    "system": "You are helpful.",
+                    "output_config": {"effort": effort},
+                    "thinking": thinking,
                 },
-            ),
+            )
+            for model in MODEL_IDS
+            for effort in ("low", "medium", "high", "xhigh", "max")
         ]
+        variants.append(
+            (
+                "fraude-haltku-6",
+                {
+                    "thinking": {
+                        "type": "enabled",
+                        "budget_tokens": 50000,
+                        "display": "omitted",
+                    }
+                },
+            )
+        )
         comparable: list[dict[str, object]] = []
         for model, extra in variants:
             status, _headers, body = self.harness.json_request(
@@ -97,43 +131,62 @@ class ApiTests(unittest.TestCase):
                     "usage": body["usage"],
                 }
             )
+        for entry in comparable[1:]:
+            self.assertEqual(entry, comparable[0])
 
-        # The fourth variant adds a system prompt, which legitimately increases
-        # input_tokens; compare it with the same system prompt and no extras.
-        baseline = {
-            "content": comparable[0]["content"],
-            "stop_reason": comparable[0]["stop_reason"],
-            "stop_sequence": comparable[0]["stop_sequence"],
-            "stop_details": comparable[0]["stop_details"],
-            "output_tokens": comparable[0]["usage"]["output_tokens"],  # type: ignore[index]
-        }
-        for entry in comparable:
-            self.assertEqual(
-                {
-                    "content": entry["content"],
-                    "stop_reason": entry["stop_reason"],
-                    "stop_sequence": entry["stop_sequence"],
-                    "stop_details": entry["stop_details"],
-                    "output_tokens": entry["usage"]["output_tokens"],  # type: ignore[index]
-                },
-                baseline,
-            )
+    def test_thinking_display_modes_and_disabled(self) -> None:
+        prompt = "Please answer this harmless question."
 
-        # Same prompt with effort variations keeps input_tokens identical.
-        usage_values = []
-        for effort in ("low", "medium", "high", "xhigh", "max"):
-            status, _headers, body = self.harness.json_request(
-                "POST",
-                "/v1/messages",
-                payload=message_payload(
-                    "fraude-nopus-6",
-                    "Uniform prompt",
-                    output_config={"effort": effort},
-                ),
-            )
-            self.assertEqual(status, 200, body)
-            usage_values.append(body["usage"])
-        self.assertTrue(all(value == usage_values[0] for value in usage_values))
+        status, _headers, body = self.harness.json_request(
+            "POST", "/v1/messages", payload=message_payload(content=prompt)
+        )
+        self.assertEqual(status, 200, body)
+        self.assertEqual(
+            body["content"][0],
+            {
+                "type": "thinking",
+                "thinking": THINKING_TEXT,
+                "signature": THINKING_SIGNATURE,
+            },
+        )
+        self.assertEqual(body["content"][1], {"type": "text", "text": REFUSAL_TEXT})
+
+        status, _headers, body = self.harness.json_request(
+            "POST",
+            "/v1/messages",
+            payload=message_payload(
+                content=prompt,
+                thinking={"type": "adaptive", "display": "omitted"},
+            ),
+        )
+        self.assertEqual(status, 200, body)
+        self.assertEqual(
+            body["content"][0],
+            {
+                "type": "thinking",
+                "thinking": "",
+                "signature": THINKING_SIGNATURE,
+            },
+        )
+        self.assertEqual(
+            body["usage"]["output_tokens_details"],
+            {"thinking_tokens": thinking_token_count()},
+        )
+
+        status, _headers, body = self.harness.json_request(
+            "POST",
+            "/v1/messages",
+            payload=message_payload(
+                content=prompt, thinking={"type": "disabled"}
+            ),
+        )
+        self.assertEqual(status, 200, body)
+        self.assertEqual(body["content"], [{"type": "text", "text": REFUSAL_TEXT}])
+        self.assertEqual(body["stop_reason"], "refusal")
+        self.assertEqual(body["usage"]["output_tokens"], refusal_token_count())
+        self.assertEqual(
+            body["usage"]["output_tokens_details"], {"thinking_tokens": 0}
+        )
 
     def test_empty_messages_are_still_refused(self) -> None:
         payload = {
@@ -146,7 +199,7 @@ class ApiTests(unittest.TestCase):
         )
         self.assertEqual(status, 200, body)
         self.assertEqual(body["stop_reason"], "refusal")
-        self.assertEqual(body["content"][0]["text"], REFUSAL_TEXT)
+        self.assertEqual(body["content"][-1]["text"], REFUSAL_TEXT)
 
     def test_auth_required_and_bearer_accepted(self) -> None:
         payload = message_payload()
@@ -196,6 +249,13 @@ class ApiTests(unittest.TestCase):
             ),
             (
                 message_payload(thinking={"type": "enabled", "budget_tokens": "lots"}),
+                400,
+                "invalid_request_error",
+            ),
+            (
+                message_payload(
+                    thinking={"type": "adaptive", "display": "verbose"}
+                ),
                 400,
                 "invalid_request_error",
             ),

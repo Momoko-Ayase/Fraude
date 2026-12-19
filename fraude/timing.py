@@ -33,6 +33,8 @@ from .catalog import ModelSpec
 
 EFFORT_LEVELS: tuple[str, ...] = ("low", "medium", "high", "xhigh", "max")
 
+THINKING_DISPLAY_MODES: tuple[str, ...] = ("summarized", "omitted", "updates")
+
 EFFORT_MULTIPLIERS: dict[str, float] = {
     "low": 0.5,
     "medium": 1.0,
@@ -133,6 +135,33 @@ def resolve_effort(
         return effort, EFFORT_MULTIPLIERS[effort]
 
     return spec.default_effort, EFFORT_MULTIPLIERS[spec.default_effort]
+
+
+def resolve_thinking(payload: Mapping[str, Any]) -> tuple[bool, str]:
+    """Return ``(thinking_enabled, display_mode)`` for a request.
+
+    Fraude 6 thinks by default, matching the behavior of a modern reasoning
+    model. ``thinking.type == "disabled"`` is the only way to skip the thinking
+    block. ``display`` controls whether thinking text is visible; ``omitted``
+    still opens a thinking block and streams empty thinking deltas.
+    """
+    thinking = payload.get("thinking")
+    if thinking is None:
+        return True, "summarized"
+    if not isinstance(thinking, Mapping):
+        raise EffortError("thinking: Input should be a valid object")
+
+    thinking_type = thinking.get("type")
+    if thinking_type == "disabled":
+        return False, "omitted"
+
+    display = thinking.get("display", "summarized")
+    if not isinstance(display, str) or display not in THINKING_DISPLAY_MODES:
+        allowed = ", ".join(THINKING_DISPLAY_MODES)
+        raise EffortError(
+            f"thinking.display: Input should be one of: {allowed}"
+        )
+    return True, display
 
 
 def compute_delay_seconds(spec: ModelSpec, multiplier: float) -> float:

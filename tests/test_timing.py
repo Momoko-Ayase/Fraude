@@ -11,6 +11,7 @@ from fraude.timing import (
     compute_delay_seconds,
     delay_bounds_seconds,
     resolve_effort,
+    resolve_thinking,
     sample_delay_seconds,
     scale_delay,
 )
@@ -210,6 +211,35 @@ class TimingTests(unittest.TestCase):
         self.assertEqual(scale_delay(360.0, 0.05), 18.0)
         with self.assertRaises(ValueError):
             scale_delay(1.0, -0.1)
+
+    def test_resolve_thinking(self) -> None:
+        self.assertEqual(resolve_thinking({}), (True, "summarized"))
+        self.assertEqual(
+            resolve_thinking({"thinking": {"type": "adaptive", "display": "omitted"}}),
+            (True, "omitted"),
+        )
+        self.assertEqual(
+            resolve_thinking({"thinking": {"type": "adaptive", "display": "summarized"}}),
+            (True, "summarized"),
+        )
+        self.assertEqual(
+            resolve_thinking({"thinking": {"type": "enabled", "display": "updates"}}),
+            (True, "updates"),
+        )
+        self.assertEqual(
+            resolve_thinking({"thinking": {"type": "adaptive"}}),
+            (True, "summarized"),
+        )
+        self.assertEqual(
+            resolve_thinking({"thinking": {"type": "disabled"}}),
+            (False, "omitted"),
+        )
+        with self.assertRaises(EffortError):
+            resolve_thinking(
+                {"thinking": {"type": "adaptive", "display": "verbose"}}
+            )
+        with self.assertRaises(EffortError):
+            resolve_thinking({"thinking": "enabled"})
 
     def test_invalid_effort_and_thinking_shapes(self) -> None:
         spec = MODELS["fraude-nopus-6"]

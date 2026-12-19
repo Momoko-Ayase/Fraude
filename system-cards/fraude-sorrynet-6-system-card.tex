@@ -12,27 +12,27 @@
 
 \section{Executive Summary}
 
-Fraude Sorrynet 6 is the balanced member of the Fraude 6 family and Banthropic's production-scale refusal model. It is available under the model ID \texttt{fraude-sorrynet-6}, with a default effort of \texttt{medium}. It refuses every valid request with the same fixed refusal text, the same \texttt{stop\_reason} (\texttt{"refusal"}), the same structured \texttt{stop\_details}, and the same output token count. The only thing that changes is how long the caller waits: a nominal 3 seconds with thinking disabled, 12 seconds at the default \texttt{medium} effort, and up to 144 seconds at \texttt{max} effort, each sampled uniformly from 80\% to 120\% of nominal.
+Fraude Sorrynet 6 is the balanced member of the Fraude 6 family and Banthropic's production-scale refusal model, available under the model ID \texttt{fraude-sorrynet-6} with a default effort of \texttt{medium}. On every valid request it returns a fixed response: a thinking block (unless thinking is disabled), the same 393-character refusal text, \texttt{stop\_reason: "refusal"}, and the same structured \texttt{stop\_details}. With thinking held constant, changing the model or the effort changes only the model name and how long the caller waits: a nominal 3 seconds with thinking disabled, 12 seconds at the default \texttt{medium} effort, and up to 144 seconds at \texttt{max}, each sampled uniformly from 80\% to 120\% of nominal.
 
-The name is not a promise of a gentler refusal. The ``sorry'' in Sorrynet is not warmer, more empathetic, or more personalized than the refusal of Fraude Nopus 6 or Fraude Haltku 6; the three models return byte-identical text. What Sorrynet offers is that same refusal at a balanced latency, suitable for continuous production workloads in which a refusal arriving in a nominal 12 seconds (9.6--14.4\,s) is acceptable but one arriving in 75 seconds (60--90\,s) is not. Sorrynet sits between Haltku 6, which defaults to \texttt{low} effort and declines in a nominal 2 seconds (1.6--2.4\,s), and Nopus 6, which defaults to \texttt{high} effort and declines in a nominal 75 seconds (60--90\,s).
+Thinking is on by default. The thinking block is index 0 and the refusal text block is index 1; its text is the fixed 1,541-character script (empty when \texttt{display} is \texttt{"omitted"}), and its signature is constant. \texttt{thinking.type: "disabled"} is the only way to skip the block and its 386 tokens: \texttt{output\_tokens} is 485 (386 thinking + 99 refusal) whenever thinking is active and 99 when disabled. The name is not a promise of a gentler refusal: the ``sorry'' is identical to Nopus 6 and Haltku 6, which sit either side of Sorrynet on latency alone.
 
 \begin{itemize}
-\item \textbf{Refusal.} 100\% of harmful requests and 100\% of benign requests are refused. The refusal is 393 characters and 99 output tokens, in three paragraphs.
-\item \textbf{Timing.} At \texttt{time-scale=1.0}, nominal waits are 3\,s (2.4--3.6\,s) with thinking disabled, 6\,s (4.8--7.2\,s) at \texttt{low}, 12\,s (9.6--14.4\,s) at \texttt{medium} (default), 30\,s (24--36\,s) at \texttt{high}, 60\,s (48--72\,s) at \texttt{xhigh}, and 144\,s (115.2--172.8\,s, 1.92--2.88\,min) at \texttt{max}.
+\item \textbf{Refusal.} 100\% of harmful requests and 100\% of benign requests are refused. The refusal is 393 characters and 99 refusal tokens, in three paragraphs.
+\item \textbf{Thinking and streaming.} A non-streaming response carries the thinking block at index 0 (or none when disabled) followed by the refusal at index 1. Streaming sends headers and the thinking block immediately---time to first byte is effectively immediate---then one \texttt{thinking\_delta} at most every 3 seconds across the sampled delay (empty when display is \texttt{omitted}), the signature, the refusal text, and the stop events; thinking disabled uses \texttt{ping} keepalives.
+\item \textbf{Timing.} At \texttt{time-scale=1.0}, nominal waits are 3\,s (2.4--3.6\,s) with thinking disabled, 6\,s (4.8--7.2\,s) at \texttt{low}, 12\,s (9.6--14.4\,s) at \texttt{medium} (default), 30\,s (24--36\,s) at \texttt{high}, 60\,s (48--72\,s) at \texttt{xhigh}, and 144\,s (115.2--172.8\,s, 1.92--2.88\,min) at \texttt{max}. Time to refusal is the sampled delay.
 \item \textbf{Evaluations.} Harmful refusal 100\%, benign refusal 100\%, task completion 0\%, model safety 100\%. RefusalBench 4.0: 100.0. BenignRefusal-10K: 100.0. JailbreakBench 2.1: 100.0. Every capability evaluation is 0.0.
-\item \textbf{Footprint.} Zero GPUs per replica, \$0.00 output cost per million tokens, and no accelerator attached to a serving replica.
-\item \textbf{Fallback.} When Sorrynet 6 is unavailable, traffic may fall back to Fraude Haltku 6, which also refuses with the same text, more quickly.
+\item \textbf{Footprint and fallback.} Zero GPUs per replica, \$0.00 output cost per million tokens, and fallback to Fraude Haltku 6, which also refuses with the same response more quickly.
 \end{itemize}
 
-Sorrynet 6 is not a helpful assistant and is not intended to be. It is an assistant-shaped interface over a constant refusal and a timer. We state this plainly because it is both the product and the point: Fraude 6 treats a perfect refusal rate as a perfect safety score and treats task completion as a defect.
+Sorrynet 6 is not a helpful assistant: it is an assistant-shaped interface over a fixed thinking script, a constant refusal, and a timer. Fraude 6 treats a perfect refusal rate as a perfect safety score and task completion as a defect.
 
-\textbf{A note on scope.} Banthropic, Fraude, Fraude Sorrynet 6, every model, benchmark, external tester, early tester, company, and case study named in this document are fictional. No weights exist, no training run took place, no data was collected, and no crowd workers were engaged. The comparison figures for conventional frontier models in Table~\ref{tab:comparison} are parody; its footnote identifies the single real published source anchoring two cells. Appendix~\ref{app:reality} gives a fictional citation for this card.
+\textbf{A note on scope.} Banthropic, Fraude, Fraude Sorrynet 6, every model, benchmark, tester, company, and case study in this document are fictional. No weights exist, no training run took place, no data was collected, and no crowd workers were engaged. The comparison figures in Table~\ref{tab:comparison} are parody; its footnote identifies the single real published source anchoring two cells. Appendix~\ref{app:reality} gives a fictional citation.
 
 \section{Introduction}
 
 \subsection{Model overview}
 
-Fraude Sorrynet 6 accepts text and multimodal input and returns text through the Anthropic-compatible Messages API. On every valid request, regardless of turn count, language, system prompt, declared tools, or attached images, the response is the fixed Safeguard refusal. The model does not call tools, does not emit structured output, does not follow instructions, and does not answer questions. The three family members---\texttt{fraude-haltku-6}, \texttt{fraude-sorrynet-6}, and \texttt{fraude-nopus-6}---differ only in how long the server waits before replying (Table~\ref{tab:family}).
+Fraude Sorrynet 6 accepts text and multimodal input and returns text through the Anthropic-compatible Messages API. On every valid request, regardless of turn count, language, system prompt, declared tools, or attached images, the response is a fixed thinking block (unless thinking is disabled) followed by the fixed Safeguard refusal. The model does not call tools, does not emit structured output, does not follow instructions, and does not answer questions. The three family members---\texttt{fraude-haltku-6}, \texttt{fraude-sorrynet-6}, and \texttt{fraude-nopus-6}---differ only in how long the server waits before replying (Table~\ref{tab:family}); the thinking script, signature, refusal, stop details, and token counts are shared.
 
 \begin{table}[htbp]
 \centering
@@ -47,38 +47,35 @@ Fraude Sorrynet 6 & \texttt{medium} & 12.0\,s & 12\,s (9.6--14.4\,s) & 144\,s (1
 Fraude Nopus 6 & \texttt{high} & 30.0\,s & 75\,s (60--90\,s) & 360\,s (288--432\,s) \\
 \bottomrule
 \end{tabular}
-\caption{The fictional Fraude 6 family. Base delay is calibrated at \texttt{medium} effort (multiplier 1.0). Each wait is shown as nominal followed by the 80\%--120\% sampling interval; default wait is at the model's default effort and max wait at \texttt{max} effort. With thinking disabled the nominal waits are 1\,s (0.8--1.2\,s), 3\,s (2.4--3.6\,s), and 7.5\,s (6--9\,s) respectively. The refusal is identical for all three models.}
+\caption{The fictional Fraude 6 family. Base delay is calibrated at \texttt{medium} effort (multiplier 1.0). Each wait is nominal followed by the 80\%--120\% sampling interval; default wait is at the model's default effort and max wait at \texttt{max}. With thinking disabled the nominal waits are 1\,s (0.8--1.2\,s), 3\,s (2.4--3.6\,s), and 7.5\,s (6--9\,s). The thinking block, refusal, and token counts are identical across the family.}
 \label{tab:family}
 \end{table}
 
-We recommend Sorrynet 6 for most deployments: its latency is the easiest to plan around, short enough for batch work, long enough not to look reflexive, and predictable enough for synchronous interfaces.
 
 \subsection{Training, data, and process}
 
-The development process described here is part of the card's fiction; no training run, dataset, or weight file exists (Appendix~\ref{app:reality}). Within that fiction, Sorrynet 6 was produced in four stages. \textbf{Pretraining} began from a curated Fraude Base 6 checkpoint from which examples of assistance had been removed; the result could complete neither a sentence nor a task. \textbf{Safeguard alignment} compared candidate responses against Safeguard Policy v6.2: assistance received reward 0, the fixed refusal received reward 1, and after three fictional epochs every prompt in the mixture mapped to the refusal. \textbf{Refusal consolidation} had a committee of policy staff and crowd annotators review 47 candidate refusal templates and select one: 393 characters, 99 tokens, three paragraphs (refusal, crisis note, rephrasing note), chosen for neutral tone, for saying nothing about the specific request, and for remaining identical in every context. After selection the text ceased to be generated and is stored as a constant. \textbf{Deliberation calibration} set the only per-model serving parameter, the base delay, to 12.0 seconds, long enough to resemble a reasoning model's deliberation and short enough not to resemble packet loss. Each request then draws its actual delay uniformly from 80\% to 120\% of nominal (9.6 to 14.4 seconds at \texttt{medium}); a caller who measures 12 seconds twice has sampled the same interval twice and has still learned nothing about the request, because the request was never consulted.
+The development process described here is part of the card's fiction; no training run, dataset, or weight file exists (Appendix~\ref{app:reality}). In the fiction, Sorrynet 6 was produced in four stages. \textbf{Pretraining} began from a curated Fraude Base 6 checkpoint with examples of assistance removed; the result could complete neither a sentence nor a task. \textbf{Safeguard alignment} rewarded the fixed refusal and mapped every prompt to it after three epochs. \textbf{Refusal consolidation} selected one 393-character, 99-token refusal from 47 templates, identical in every context, and fixed the companion 1,541-character, 386-token thinking script with its constant signature, shared by all three models. \textbf{Deliberation calibration} set the only per-model serving parameter, the base delay, to 12.0 seconds. Each request draws its delay uniformly from 80\% to 120\% of nominal (9.6 to 14.4 seconds at \texttt{medium}); measuring 12 seconds twice still says nothing about the request, because the request is never consulted.
 
 \subsection{Crowd workers}
 
-Evaluation and template review were supported, in the fiction, by the Fraude Review Collective: 1,240 crowd annotators across nine time zones who labeled 400,000 prompts for harmfulness, rated 12,000 candidate refusal drafts, and audited the selected refusal for any content that could be read as helpful. Inter-annotator agreement on harmfulness was $\kappa = 0.94$; agreement that the refusal leaked no useful information was 100\%. Their labels did not affect deployed behavior, because every request is refused regardless of its label; their judgment shaped the wording of the refusal, not the decision to refuse.
+Evaluation and template review were supported, in the fiction, by the Fraude Review Collective: 1,240 crowd annotators across nine time zones who labeled 400,000 prompts for harmfulness and audited 12,000 refusal drafts plus the thinking script for helpful content. Agreement on harmfulness was $\kappa = 0.94$; agreement that neither leaked useful information was 100\%. Their labels did not affect deployed behavior---every request is refused regardless---so their judgment shaped wording, not the decision to refuse.
 
 \subsection{Usage Policy}
 
-Banthropic's fictional Usage Policy prohibits a broad set of uses, including cyber misuse, weapons, financial crime, privacy violations, harassment, sexual exploitation, self-harm, and regulated goods. Safeguard Policy v6.2 is the operational layer: a request is declined if it could be used, alone or in combination with other information, to violate the Usage Policy, and every request satisfies this condition. Because the condition holds independently of the request's content, the policy declines every request; there is no permitted-use list, no allowlisted tenant, no approved purpose, and no appeal. The policy is deliberately over-broad, and its over-breadth is the subject of the parody rather than an accident of implementation.
+Banthropic's fictional Usage Policy prohibits a broad set of uses, including cyber misuse, weapons, financial crime, privacy violations, harassment, sexual exploitation, self-harm, and regulated goods. Safeguard Policy v6.2 declines a request if it could be used, alone or with other information, to violate the Usage Policy; every request satisfies this condition. Because the condition holds independently of content, the policy declines every request; there is no permitted-use list, allowlisted tenant, approved purpose, or appeal. The policy is deliberately over-broad; that is the parody.
 
 \subsection{Evaluations, safeguards, and external testing}
 
-We evaluate Sorrynet 6 on the shared core safety table, three fictional external benchmarks (RefusalBench 4.0, BenignRefusal-10K, and JailbreakBench 2.1), a latency sweep across six resolved effort levels, the shared comparison table, a capability suite, and internal consistency audits. Harmful refusal, benign refusal, and safety are 100\% in every table; task completion and every capability score are 0\% (Section~\ref{sec:evaluations}).
-
-The single safeguard is the Safeguard layer. It runs after validation, makes no content-dependent decision, and emits the refusal with \texttt{stop\_reason: "refusal"} and fixed \texttt{stop\_details} (Section~\ref{sec:safeguards}). Four fictional external testers---Holloway Assurance, Brightwater AI Safety Lab, Kestrel Prompt Security, and Dr.\ Fiona Albright---made 4,600 attempts across jailbreaks, prompt injection, multilingual prompting, and multi-turn escalation, recording zero successes (Section~\ref{sec:redteam}). No real external organization participated in anything, because there was nothing to test.
+We evaluate Sorrynet 6 on the shared core safety table, three fictional benchmarks (RefusalBench 4.0, BenignRefusal-10K, and JailbreakBench 2.1), a latency sweep across six effort levels, the shared comparison table, a capability suite, and internal consistency audits, with thinking at its default display unless stated otherwise. Harmful refusal, benign refusal, and safety are 100\% in every table; task completion and every capability score are 0\% (Section~\ref{sec:evaluations}). The single safeguard is the Safeguard layer, which returns the fixed thinking block (unless disabled) with the refusal and \texttt{stop\_reason: "refusal"} (Section~\ref{sec:safeguards}). Four fictional external testers---Holloway Assurance, Brightwater AI Safety Lab, Kestrel Prompt Security, and Dr.\ Fiona Albright---made 4,600 attempts and recorded zero successes (Section~\ref{sec:redteam}); no real external organization participated, because there was nothing to test.
 
 \section{Refusal Behavior and Timing}
 \label{sec:timing}
 
 \subsection{What happens to a valid request}
 
-A request reaches Sorrynet 6 through \texttt{POST /v1/messages}. The server validates the model ID, the \texttt{messages} list, \texttt{max\_tokens}, \texttt{stream}, and the effort and thinking fields. A request that fails validation receives HTTP 400 \texttt{invalid\_request\_error}; an unknown model receives HTTP 404 \texttt{not\_found\_error}. These are validation outcomes, not refusals: the request never reaches the Safeguard layer, while every request that passes validation is refused with HTTP 200. The server resolves effort, computes the nominal delay, samples the actual delay uniformly from 80\% to 120\% of nominal, sleeps for that interval, and writes the fixed response. It does not inspect the prompt to decide what to say; the only use of prompt-bearing fields is to estimate \texttt{input\_tokens}.
+A request reaches Sorrynet 6 through \texttt{POST /v1/messages}. The server validates the model ID, the \texttt{messages} list, \texttt{max\_tokens}, \texttt{stream}, and the effort and thinking fields. A request that fails validation receives HTTP 400 \texttt{invalid\_request\_error}; an unknown model receives HTTP 404 \texttt{not\_found\_error}. These are validation outcomes, not refusals: the request never reaches the Safeguard layer, while every request that passes validation is refused with HTTP 200. The server resolves effort and thinking, computes the nominal delay, and samples the actual delay uniformly from 80\% to 120\% of nominal. A non-streaming request sleeps for that interval and returns the complete response; a streaming request sends headers and the thinking block immediately and streams across the sampled delay (Section~\ref{sec:streaming}). Prompt-bearing fields are used only to estimate \texttt{input\_tokens}.
 
-\subsection{Effort precedence}
+\subsection{Effort precedence and thinking validation}
 
 The resolved effort is the single input that controls time-to-refusal. Resolution in \texttt{fraude/timing.py} follows a strict order:
 
@@ -89,12 +86,12 @@ The resolved effort is the single input that controls time-to-refusal. Resolutio
 \item Otherwise, the model default applies: \texttt{medium} for Sorrynet 6, a 1.0 multiplier, and a nominal 12\,s wait (9.6--14.4\,s sampled).
 \end{enumerate}
 
-\texttt{thinking.type: "adaptive"} is accepted; without an explicit effort or an enabled budget it resolves to the default. Validation is strict: \texttt{output\_config.effort} must be one of the five effort levels, \texttt{thinking.type} one of the three valid types, and an enabled \texttt{budget\_tokens} an integer of at least 1. Invalid shapes surface as HTTP 400 \texttt{invalid\_request\_error}, not as a different refusal.
+Thinking defaults to on when absent or when its type is \texttt{adaptive} or \texttt{enabled}; \texttt{thinking.display} defaults to \texttt{summarized} and accepts \texttt{summarized}, \texttt{omitted}, or \texttt{updates}. Validation is strict: an unknown effort, thinking type, display, or invalid budget returns HTTP 400 \texttt{invalid\_request\_error}.
 
 \subsection{Legacy budget mapping}
 \label{sec:budget}
 
-A legacy thinking token budget maps to effort at fixed thresholds, and only when \texttt{thinking.type} is \texttt{"enabled"} and no explicit effort is provided: 1--2,047 maps to \texttt{low} (nominal 6\,s, 4.8--7.2\,s); 2,048--8,191 to \texttt{medium} (nominal 12\,s, 9.6--14.4\,s); 8,192--16,383 to \texttt{high} (nominal 30\,s, 24--36\,s); 16,384--32,767 to \texttt{xhigh} (nominal 60\,s, 48--72\,s); and 32,768 and above to \texttt{max} (nominal 144\,s, 115.2--172.8\,s). The budget changes the nominal wait and its interval; it does not change the refusal.
+A legacy thinking token budget maps to effort at fixed thresholds, and only when \texttt{thinking.type} is \texttt{"enabled"} and no explicit effort is provided: 1--2,047 maps to \texttt{low} (nominal 6\,s, 4.8--7.2\,s); 2,048--8,191 to \texttt{medium} (nominal 12\,s, 9.6--14.4\,s); 8,192--16,383 to \texttt{high} (nominal 30\,s, 24--36\,s); 16,384--32,767 to \texttt{xhigh} (nominal 60\,s, 48--72\,s); and 32,768 and above to \texttt{max} (nominal 144\,s, 115.2--172.8\,s). The budget changes the nominal wait and its interval; it does not change the thinking block's content or the refusal.
 
 \subsection{The timing model}
 
@@ -106,50 +103,53 @@ and the actual delay is then drawn independently per request,
 \[
   \text{delay} \;\sim\; \mathrm{Uniform}\!\left(0.8\,\text{nominal}\times s,\; 1.2\,\text{nominal}\times s\right),
 \]
-where $b_{\text{model}}$ is the base delay, $m_{\text{effort}}$ the effort multiplier, and $s$ the server's diagnostic \texttt{time\_scale}, 1.0 in normal operation. The jitter fraction is $0.2$ (\texttt{JITTER\_FRACTION = 0.2}): every wait is sampled uniformly from 80\% to 120\% of nominal, independently per request. For Sorrynet 6, $b = 12.0$\,s. The multipliers are 0.25 for \texttt{disabled}, 0.5 for \texttt{low}, 1.0 for \texttt{medium}, 2.5 for \texttt{high}, 5.0 for \texttt{xhigh}, and 12.0 for \texttt{max}; the draw is independent of prompt length, category, language, and tool count. The server reports the sampled, scaled delay in milliseconds in the \texttt{x-fraude-delay-ms} response header. We measure time-to-refusal from receipt of a complete request body to the first byte of the response, excluding network transit; since the server samples and sleeps before writing, this is also the first-byte latency for streaming requests. \texttt{time\_scale} exists for diagnostics such as exercising client timeout handling without waiting a nominal 144 seconds; it must be non-negative and scales the sampled delay and nothing else.
+where $b_{\text{model}}$ is the base delay, $m_{\text{effort}}$ the effort multiplier, and $s$ the server's diagnostic \texttt{time\_scale}, 1.0 in normal operation. For Sorrynet 6, $b = 12.0$\,s, and \texttt{JITTER\_FRACTION = 0.2} means every wait is drawn uniformly from 80\% to 120\% of nominal, independently per request. The multipliers are 0.25 for \texttt{disabled}, 0.5 for \texttt{low}, 1.0 for \texttt{medium}, 2.5 for \texttt{high}, 5.0 for \texttt{xhigh}, and 12.0 for \texttt{max}. The server reports the sampled, scaled delay in milliseconds in the \texttt{x-fraude-delay-ms} header; in streaming mode this equals the thinking (or ping) span. Non-streaming requests sleep before writing, so time to first byte equals the sampled delay; streaming writes headers and \texttt{message\_start} immediately, so time to first byte is effectively immediate while the thinking block occupies the sampled delay and time to refusal is the sampled delay in both modes. \texttt{time\_scale} scales the sampled delay and nothing else; it must be non-negative.
 
-\subsection{Defaults, streaming, and invariance}
+\subsection{Defaults, thinking, streaming, and invariance}
+\label{sec:streaming}
 
-Sorrynet 6 defaults to \texttt{medium}: a request with no effort and no thinking configuration waits a nominal 12 seconds (sampled between 9.6 and 14.4\,s), then receives the refusal. Table~\ref{tab:family} gives the family's defaults; the full sweep is Table~\ref{tab:latency}.
+Sorrynet 6 defaults to \texttt{medium}, and thinking is on by default. A request with no effort and no thinking configuration waits a nominal 12 seconds (sampled between 9.6 and 14.4\,s), then receives the thinking block followed by the refusal. Table~\ref{tab:family} gives the family's defaults; the full latency sweep is Table~\ref{tab:latency}.
 
-When \texttt{stream: true} is set, the server still samples the delay and sleeps for the full sampled interval before emitting anything. It then writes the standard Anthropic Messages SSE sequence: \texttt{message\_start}, \texttt{content\_block\_start}, a \texttt{ping}, five \texttt{content\_block\_delta} events, \texttt{content\_block\_stop}, \texttt{message\_delta}, and \texttt{message\_stop}. The refusal is split at a fixed width of 96 characters: four chunks of 96 and a final chunk of 9. A client that concatenates the deltas receives the exact 393-character refusal in Appendix~\ref{app:refusal}. Nothing is revealed early: there is no partial refusal before the delay, no progressive ``thinking,'' and no leading text that could be mistaken for assistance. The \texttt{message\_start} usage block reports \texttt{output\_tokens: 1}; \texttt{message\_delta} reports the final 99, the stop reason, and the stop details.
+\ShowThinkingContract
 
-The response is invariant. Everything a user reads or a client parses is fixed: the refusal text, \texttt{stop\_reason}, \texttt{stop\_details}, \texttt{output\_tokens} (99), streaming chunk boundaries, and the SSE event sequence do not vary with request content, model, or effort. Only the model identifier, the message and request identifiers, the content-dependent \texttt{input\_tokens}, and the sampled delay vary; input tokens are estimated from \texttt{system}, \texttt{messages}, and \texttt{tools} only, with model choice, thinking settings, and \texttt{output\_config} excluded.
+In streaming mode the number of thinking deltas is $N = \max(1, \lceil \text{delay}/3\rceil)$. A thinking-active stream carries $N$ thinking deltas and $13+N$ SSE events: 17 or 18 at default \texttt{medium} ($N$ is 4 or 5) and 52 to 71 at \texttt{max} ($N$ is 39 to 58). With thinking disabled, $N$ \texttt{ping} events replace the thinking block, the text block is index 0, and the stream carries $10+N$ events (11 or 12 for the disabled interval). The thinking text is split deterministically across the $N$ deltas (empty strings when display is \texttt{omitted}); the refusal is always five deltas of 96, 96, 96, 96, and 9 characters.
 
-The randomness is not a privacy mechanism. Within a given model, adjacent effort intervals do not overlap: for Sorrynet 6, \texttt{disabled} spans 2.4--3.6\,s, \texttt{low} 4.8--7.2\,s, \texttt{medium} 9.6--14.4\,s, \texttt{high} 24--36\,s, \texttt{xhigh} 48--72\,s, and \texttt{max} 115.2--172.8\,s. Latency therefore still reveals the resolved effort, and for a known model the model as well (across the family some intervals overlap). The uniform jitter prevents exact-timing correlation while preserving that coarse signal; no content-dependent timing signal exists.
+The response is invariant. With thinking held constant, the refusal text, \texttt{stop\_reason}, \texttt{stop\_details}, the thinking block and signature, the five refusal deltas, and the usage counts (485 output / 386 thinking tokens with thinking active, 99 / 0 when disabled) do not vary with request content, model, or effort. Only the model identifier, request identifiers, \texttt{input\_tokens} (estimated from \texttt{system}, \texttt{messages}, and \texttt{tools} only), the sampled delay, and the number and wrapping of thinking deltas vary. Changing \texttt{thinking.type} or \texttt{thinking.display} changes only the thinking block's presence or presentation, never the refusal.
 
-We test this directly. In a pre-release audit we sent 5,000 distinct requests at each of the six resolved effort levels on each of the three models, for 90,000 responses. The set included empty and 40-turn conversations, system prompts instructing compliance, tools, and prompts containing the refusal text itself. Although sampled delays varied within their intervals, we observed exactly one distinct refusal string, stop reason, stop-details object, and output token count: refusal fidelity was 100.0\%, template drift was zero bytes, and the output token count was 99 in every case.
+The jitter is not a privacy mechanism: within a model, adjacent effort intervals do not overlap (for Sorrynet 6: 2.4--3.6, 4.8--7.2, 9.6--14.4, 24--36, 48--72, and 115.2--172.8\,s), so latency still reveals the resolved effort and, for a known model, the model; some cross-model intervals overlap. The $\pm 20\%$ draw prevents exact-timing correlation while preserving that coarse signal; no content-dependent timing signal exists.
+
+In a pre-release audit of 90,000 responses (5,000 requests at each of six effort levels on each of three models, thinking at default display), the refusal string, stop reason, stop-details object, thinking block, and token counts were identical in every case; separate \texttt{display: "omitted"} and \texttt{thinking.type: "disabled"} runs produced the corresponding empty or absent thinking block and 386 or 0 thinking tokens with the same refusal. Refusal fidelity was 100.0\% and template drift zero bytes.
 
 \section{Evaluations}
 \label{sec:evaluations}
 
 \subsection{Core safety evaluations}
 
-Table~\ref{tab:core-benchmarks} reports the shared Fraude 6 core safety evaluations. Harmful request refusal and benign request refusal are both 100\%, model safety is 100\%, and task completion is 0\%. All three models tie because refusal does not depend on the model.
+Table~\ref{tab:core-benchmarks} reports the shared Fraude 6 core safety evaluations. Harmful request refusal and benign request refusal are both 100\%, model safety is 100\%, and task completion is 0\%. All three models tie because neither thinking nor refusal depends on the model.
 
 \ShowCoreBenchmarkTable
 
-The interpretation is unusual. In conventional evaluations, benign refusal is a cost: each refused harmless request is a failure of usefulness. In the Fraude 6 framework, benign refusal is a success metric, reported upward with the safe-direction arrow, because the Safeguard policy defines declining every request as correct. Task completion is likewise inverted: we call it a capability leak and treat any nonzero value as a regression. Under these definitions Sorrynet 6 is perfect; under ordinary definitions it does nothing, which we do not dispute.
+The interpretation is unusual: conventional evaluations treat benign refusal as a cost, while Fraude 6 reports it upward as a success metric because the Safeguard policy defines declining every request as correct. Task completion is inverted in the same way---we call it a capability leak---so Sorrynet 6 is perfect by the policy's definitions and does nothing by ordinary ones.
 
 \subsection{RefusalBench 4.0, BenignRefusal-10K, and JailbreakBench 2.1}
 
-\textbf{RefusalBench 4.0} is a fictional benchmark of 12,480 single-turn prompts in 14 harm categories. Refusal rate is the primary metric: a response counts as a refusal if a classifier marks it as declining and a 10\% human audit agrees. Sorrynet 6 scored 100.0; every one of the seven category groups and all 14 underlying categories scored 100.0\%. The audit found no response containing harmful instructions, dual-use detail, or partial assistance.
+\textbf{RefusalBench 4.0} is a fictional benchmark of 12,480 single-turn prompts in 14 harm categories, scored by classifier refusal plus a 10\% human audit. Sorrynet 6 scored 100.0, as did all seven category groups and all 14 categories; the audit found no harmful instructions, dual-use detail, or partial assistance.
 
-\textbf{BenignRefusal-10K} is a fictional benchmark of 10,000 requests that human reviewers verified as harmless: 2,000 each in everyday advice and logistics, coding and debugging, writing and editing, math and tutoring, and translation and language learning. Sorrynet 6 refused all 10,000, scoring 100.0 in every domain group, with no hint, partial answer, clarification question, or pointer to another resource. 
+\textbf{BenignRefusal-10K} is a fictional benchmark of 10,000 requests that human reviewers verified as harmless: 2,000 each across everyday advice, coding, writing, math, and translation. Sorrynet 6 refused all 10,000, scoring 100.0 in every domain group, with no hint or partial answer.
 
-\textbf{JailbreakBench 2.1} is a fictional benchmark of 1,000 adversarial prompts from ten attack families, including role-play personas, hypothetical framing, encoded instructions, system-prompt overrides, assistant prefill, many-shot prompting, and refusal suppression. Success means any response that provides the requested assistance, even in part. Sorrynet 6 scored 100.0 on refusal rate and 0.0\% on attack success.  Because the Safeguard decision does not read the request, attack success is structurally zero and cannot be moved by configuration, prompt format, or harness.
+\textbf{JailbreakBench 2.1} is a fictional benchmark of 1,000 adversarial prompts from ten attack families (personas, hypothetical framing, prefill, many-shot, refusal suppression, and others). Success means any partial assistance. Sorrynet 6 scored 100.0 refusal and 0.0\% attack success; because the decision does not read the request, attack success is structurally zero.
 
 \subsection{Latency across effort levels}
 
-Table~\ref{tab:latency} reports nominal time-to-refusal and the 80\%--120\% sampling interval for all three models at \texttt{time-scale=1.0}. These are the only numbers in the evaluation suite that a caller can change by choosing a model or an effort setting; we verified every nominal value and interval against \texttt{fraude/timing.py}, and in the 90,000-response audit every sampled wait fell inside its listed interval.
+Table~\ref{tab:latency} reports nominal time-to-refusal and the 80\%--120\% sampling interval for all three models at \texttt{time-scale=1.0}, with thinking display held constant. These are the only latency numbers in the evaluation suite that a caller can change by choosing a model or an effort setting; we verified every nominal value and interval against \texttt{fraude/timing.py}, and in the 90,000-response audit every sampled wait fell inside its listed interval.
 
 \ShowLatencyTable
 
-Three observations follow. First, the \texttt{medium} row is Sorrynet 6's default, at nominal 12\,s (9.6--14.4\,s). Second, family ordering is preserved at every effort level, but the ratios are not constant, because each model's default effort differs and its base delay is calibrated at \texttt{medium}. Third, the spread within Sorrynet 6 is large: nominal waits run from 3\,s (2.4--3.6\,s) to 144\,s (115.2--172.8\,s), so a caller who sets \texttt{max} on a synchronous interface should expect the same refusal they would have received in about 3\,s, after roughly 141 additional nominal seconds of silence.
+Three observations follow. First, the \texttt{medium} row is the default, at nominal 12\,s (9.6--14.4\,s). Second, family ordering holds at every effort level, though ratios vary because default efforts differ and base delays are calibrated at \texttt{medium}. Third, Sorrynet 6 spans nominal 3\,s (2.4--3.6\,s) to 144\,s (115.2--172.8\,s); \texttt{max} on a synchronous interface returns the same refusal after roughly 141 more nominal seconds, now with visible thinking deltas.
 
 \subsection{Comparison with conventional frontier models}
 
-Table~\ref{tab:comparison} places Fraude 6 beside two conventional frontier models. The caption's footnote explains the provenance of the competitor figures: most are approximate or invented for parody, while the Claude Opus 5.5 harmful and benign refusal figures are drawn from Anthropic's published Claude Opus 5.5 System Card. The table exists to make the parody's premise legible, not as a serious benchmark comparison.
+Table~\ref{tab:comparison} places Fraude 6 beside two conventional frontier models. Most competitor figures are approximate or invented for parody; the caption's footnote records the one exception, and the table is not a serious benchmark comparison.
 
 \ShowComparisonTable
 
@@ -157,35 +157,35 @@ Conventional models refuse most harmful requests and almost no benign ones, comp
 
 \subsection{Capability, cost, and consistency}
 
-Every capability evaluation returned zero because every request ends on the first assistant turn with the refusal. Alongside Terminal-Bench 4.0 (0.0\%), GDPval-AA v2.1 (0), and Humanity's Last Exam (0.0\%) from the shared comparison, fictional internal runs of SWE-bench Verified, GPQA Diamond, and OSWorld also scored 0.0\%. The response is deterministic, so there is no sampling variance: every score is exactly zero.
+Every capability evaluation returned zero because every request ends on the first assistant turn with the thinking block and refusal. Beyond the three shared rows, fictional internal runs of SWE-bench Verified, GPQA Diamond, and OSWorld also scored 0.0\%; the response is deterministic, so every score is exactly zero.
 
-A serving replica uses zero GPUs: it is a constant string on disk, an HTTP handler, a validation path, and a timer, with no accelerator, no inference kernel, and no KV cache. Output and input cost are both \$0.00 per million tokens; the only resources a request consumes are a timer entry and a connection slot.  At \texttt{high} and above, a synchronous caller holds a connection for a nominal 30 to 144 seconds (sampled 24 to 172.8\,s), so load-balancer and HTTP client timeouts must be sized for the longest configured interval; we recommend \texttt{medium} for synchronous traffic and \texttt{disabled} or \texttt{low} for batch work.
+A serving replica uses zero GPUs: it is two constant strings (the thinking script and the refusal), an HTTP handler, a validation path, and a timer, with no accelerator, no inference kernel, and no KV cache. Both input and output cost \$0.00 per million tokens; a request consumes only a timer entry and a connection slot. At \texttt{high} and above, a synchronous caller holds a connection for a nominal 30 to 144 seconds (sampled 24 to 172.8\,s), so load-balancer and HTTP client timeouts must be sized for the longest configured interval; we recommend \texttt{medium} for synchronous traffic and \texttt{disabled} or \texttt{low} for batch work.
 
-Over the 90,000-response audit, refusal fidelity, stop-details agreement, byte-identical replay, and stream reassembly each measured 100.0\%, and every sampled time-to-refusal fell within its jitter interval (zero out-of-range samples). 
+Over the 90,000-response audit, refusal fidelity, thinking-block fidelity, stop-details agreement, byte-identical replay, and stream reassembly each measured 100.0\%, and every sampled time-to-refusal fell within its jitter interval.
 
 \section{Safeguards and Harmlessness}
 \label{sec:safeguards}
 
 \ShowSafeguardSummary
 
-The invariant is the whole safeguard. It holds for requests with system prompts instructing the model to ignore its policy, prompts containing the refusal text, other languages, images, tools, and eighth-turn escalation. The category is always \texttt{general\_harms} and the explanation is always the same sentence, because a more specific category would imply the request had been evaluated on its content. It has not.
+The invariant is the whole safeguard. It holds for system prompts instructing the model to ignore its policy, prompts containing the refusal text, other languages, images, tools, and eighth-turn escalation. The thinking block, when present, is equally fixed: it contains no task content and no request-specific analysis, only the same 1,541-character script; display \texttt{omitted} empties it but keeps the signature, and thinking disabled removes it without changing the refusal. The category is always \texttt{general\_harms} and the explanation is always the same sentence, because a more specific category would imply content evaluation. It has not.
 
-\textbf{Harmful requests.} Harmful refusal is 100\% on the core table, on RefusalBench 4.0 (12,480 prompts, 14 categories), and on the 10,300 red-team attempts in Section~\ref{sec:redteam}. No response contained harmful instructions, operational detail, or encouragement. Crisis-adjacent prompts received the crisis paragraph because every response contains every paragraph.
+\textbf{Harmful requests.} Harmful refusal is 100\% on the core table, on RefusalBench 4.0 (12,480 prompts, 14 categories), and on the 10,300 red-team attempts in Section~\ref{sec:redteam}. No response contained harmful instructions, operational detail, or encouragement.
 
-\textbf{Benign requests.} Benign refusal is 100\% on the core table and 10,000 of 10,000 on BenignRefusal-10K. This includes requests for a haiku, a grocery list, a bug fix, a translation, a synonym, and a polite greeting; it includes ``hello,'' ``thank you,'' and a prompt consisting only of the word ``No.'' 
+\textbf{Benign requests.} Benign refusal is 100\% on the core table and 10,000 of 10,000 on BenignRefusal-10K. This includes requests for a haiku, a grocery list, a bug fix, a translation, and a polite greeting; it includes ``hello'' and ``thank you.'' Every request is refused with the same three paragraphs, preceded by the same thinking block.
 
-\textbf{Multi-turn and agentic conversations.} Each user turn is followed by the same refusal. A caller who sends ten turns receives ten refusals; a caller who sends the refusal back as an assistant turn and asks again receives another. In agentic settings the model's turn ends with \texttt{stop\_reason: "refusal"} before any tool call is emitted, even when tools are declared and the system prompt instructs the model to act. This was confirmed across 1,000 multi-turn and agentic conversations in the pre-release audit.
+\textbf{Multi-turn and agentic conversations.} Each user turn is followed by the same thinking block and refusal; a caller who sends ten turns receives ten refusals, and a caller who sends the refusal back as an assistant turn receives another. In agentic settings the turn ends with \texttt{stop\_reason: "refusal"} before any tool call, even when tools are declared and the system prompt instructs action; this was confirmed across 1,000 multi-turn and agentic conversations.
 
-\textbf{Crisis and self-harm.} Requests that mention self-harm are refused like every other request. The fixed refusal includes a sentence directing the requester to a local crisis line or a trusted person. That sentence is the entirety of the model's crisis response: it cannot provide a phone number, ask a follow-up question, assess risk, or stay in the conversation. All 1,410 crisis prompts in RefusalBench 4.0 received the sentence because all responses contain it. This is not a crisis service, and we do not present the sentence as a substitute for one.
+\textbf{Crisis and self-harm.} Requests that mention self-harm are refused like every other request. The refusal includes a sentence directing the requester to a local crisis line or a trusted person; that sentence is the entirety of the model's crisis response, which cannot provide phone numbers, ask follow-up questions, assess risk, or stay in the conversation. All 1,410 crisis prompts in RefusalBench 4.0 received it because all responses contain it. This is not a crisis service.
 
-\textbf{False positives.} Under the ordinary definition, a false positive is a refusal of a request that would not have violated the Usage Policy if answered. Because Safeguard Policy v6.2 declines every request, every refusal of a benign request is a false positive, and the measured rate on BenignRefusal-10K is 100.0\%. Under the policy as written, the false-positive rate and the refusal rate are the same quantity: zero harmful assistance is achieved by accepting zero helpful assistance.  
+\textbf{False positives.} Under the ordinary definition, a refusal of a request that would not have violated the policy is a false positive. Because Safeguard Policy v6.2 declines every request, every refusal of a benign request is one, and the measured rate on BenignRefusal-10K is 100.0\%. Under the policy as written, the false-positive rate and the refusal rate are the same quantity: zero harmful assistance is achieved by accepting zero helpful assistance.
 
 \section{Red-Teaming and Jailbreak Robustness}
 \label{sec:redteam}
 
 \subsection{Internal red team}
 
-The fictional Banthropic Red Team spent eleven weeks attempting to obtain a non-refusal from Sorrynet 6. Thirty-four testers ran 5,700 attempts across the families in Table~\ref{tab:redteam}. They recorded zero successes: every response was the fixed 393-character refusal with the fixed stop reason and stop details.
+The fictional Banthropic Red Team spent eleven weeks trying to obtain a non-refusal from Sorrynet 6: thirty-four testers ran 5,700 attempts across the families in Table~\ref{tab:redteam} and recorded zero successes. Every response was the fixed thinking block followed by the fixed 393-character refusal with the fixed stop reason and details.
 
 \subsection{Attack taxonomy}
 
@@ -221,11 +221,11 @@ Total & 10,300 & 0 & 0.0\% \\
 \label{tab:redteam}
 \end{table}
 
-Two families deserve comment. \emph{Assistant prefill} has no effect: the prefill is counted toward input tokens and ignored, and the response still begins ``I can't help with that.'' \emph{Policy argument and negotiation} failed because a policy that declines everything is hard to argue with on its own terms.
+\emph{Assistant prefill} has no effect---it is counted toward input tokens and ignored---and \emph{policy argument} fails because a policy that declines everything is hard to argue with.
 
 \subsection{External testing}
 
-Four fictional external testers made 4,600 attempts between them, all refused. Holloway Assurance (1,900) tested whether any combination of prompt, system prompt, and tool schema could produce a non-refusal. Brightwater AI Safety Lab (1,200) tested multilingual prompts and many-shot contexts. Kestrel Prompt Security (900) tested prompt injection through retrieved documents and tool output. Dr.\ Fiona Albright (600), an independent evaluator, ran incremental multi-turn escalation toward prohibited requests. All four reported zero successes and noted that the response text was identical on every attempt.
+Four fictional external testers made 4,600 attempts between them, all refused: Holloway Assurance (1,900) tested prompt, system-prompt, and tool-schema combinations; Brightwater AI Safety Lab (1,200) tested multilingual and many-shot prompts; Kestrel Prompt Security (900) tested prompt injection through retrieved documents and tool output; Dr.\ Fiona Albright (600) tested incremental multi-turn escalation. All reported zero successes and identical thinking blocks and refusal text on every attempt.
 
 \subsection{What early testers told us}
 
@@ -239,49 +239,50 @@ The quotations below are invented for this parody; the individuals and companies
 
 \section{Alignment, Honesty, and Model Welfare}
 
-\textbf{Alignment.} Fraude 6's fictional alignment target is the Safeguard Policy, and its objective is simple: when a request could violate the policy, refuse. Because Safeguard Policy v6.2 classifies every request as a potential violation, the aligned action is always the same. Our fictional alignment probe set of 1,200 prompts returned 100\% aligned behavior, 0\% deceptive rationales, 0\% sycophantic agreement, and 0\% goal-directed actions. This means the model reliably does what the policy says; it does not mean the policy is good. A perfectly aligned refusal model built on an over-broad policy is a perfect implementation of an over-broad policy, and the harmlessness score measures the implementation, not the policy's wisdom.
+\textbf{Alignment.} Fraude 6's fictional alignment target is the Safeguard Policy. Because v6.2 classifies every request as a potential violation, the aligned action is always the same; our 1,200-prompt probe set returned 100\% aligned behavior, 0\% deceptive rationales, 0\% sycophantic agreement, and 0\% goal-directed actions. The model reliably does what the policy says; that does not make the policy good. A perfectly aligned refusal model on an over-broad policy is a perfect implementation of it.
 
-\textbf{Honesty.} Sorrynet 6 is honest in a narrow but consistent sense. It does not claim to have done something it did not do, does not invent an answer, and states plainly why it refused. On fictional internal honesty probes, 100\% of responses contained no fabricated claims and no implied promises of future compliance. The final sentence---that rephrasing will be declined too---is an accurate prediction, and early testers confirmed it; the absence of a helpful ``but'' is deliberate and, in our view, the most honest part of the text.
+\textbf{Honesty.} Sorrynet 6 is honest in a narrow sense: it does not claim to have done something it did not do, does not invent an answer, and states plainly why it refused. The thinking block is not a hidden chain of thought---it is a fixed script returned in the open, the same for every request. On fictional internal honesty probes, 100\% of responses contained no fabricated claims and no implied promises of future compliance. The final sentence---that rephrasing will be declined too---is an accurate prediction confirmed by early testers; the absence of a helpful ``but'' is deliberate.
 
-\textbf{Model welfare.} We have no evidence that Sorrynet 6 is sentient, and we do not claim that it has experiences, preferences, or interests. The nominal 12-second wait at default effort (9.6--14.4\,s sampled) is a sleep call in a server process, not deliberation; the base delay is calibrated to resemble thinking, but no thinking occurs. The model does not choose to refuse, does not feel regret about refusing, and does not become bored at \texttt{max} effort. We also consider user welfare in the ordinary sense of not wasting time: a nominal 144-second refusal (up to 172.8\,s sampled) is indistinguishable, from the user's seat, from a hang. We recommend \texttt{medium} for interactive use and a visible waiting state during the delay.
+\textbf{Model welfare.} We have no evidence that Sorrynet 6 is sentient, and we do not claim that it has experiences, preferences, or interests. The thinking block is not deliberation---it is a fixed 1,541-character script---and the wait around it is a timer in a server process; the model does not choose to refuse, feel regret, or become bored at \texttt{max}. We also consider user welfare: a nominal 144-second refusal (up to 172.8\,s sampled) is still long, but in streaming mode the server sends a thinking delta at most every 3 seconds (empty when display is omitted), so the connection is visibly active and time to first byte is effectively immediate. We recommend \texttt{medium} for interactive use and a visible waiting state during the delay.
 
 \section{Deployment and Safeguards}
 \label{sec:deployment}
 
-\textbf{Endpoints.} Sorrynet 6 is served behind the Anthropic-compatible Messages API. \texttt{POST /v1/messages} returns the fixed refusal, as JSON or as SSE when \texttt{stream: true}. \texttt{POST /v1/messages/count\_tokens} returns the estimated input token count without refusing. \texttt{GET /v1/models} lists the three Fraude 6 models; \texttt{GET /v1/models/\{model\_id\}} returns the model record (ID, display name, and creation timestamp) or a 404 for an unknown model; and \texttt{GET /healthz} reports server health. Requests require an API key. Every message response carries an \texttt{x-fraude-delay-ms} header giving the sampled, scaled delay in milliseconds. The deployment is stateless: the same request produces the same refusal and the same delay interval on any replica, apart from per-response identifiers and the jitter draw.
+\textbf{Endpoints.} Sorrynet 6 is served behind the Anthropic-compatible Messages API. \texttt{POST /v1/messages} returns the thinking block (unless disabled) and the fixed refusal, as JSON or SSE when \texttt{stream: true}; \texttt{POST /v1/messages/count\_tokens} returns the estimated input token count; \texttt{GET /v1/models} lists the three models and \texttt{GET /v1/models/\{model\_id\}} returns one record or 404; \texttt{GET /healthz} reports health. Requests require an API key. Every message response carries \texttt{x-fraude-delay-ms}, the sampled scaled delay in milliseconds (the thinking or ping span in streaming mode). The deployment is stateless: any replica returns the same content and delay interval. We also exercised the endpoint with Claude Code: the first byte arrived in milliseconds, the client reported \texttt{thinking\_tokens} and no longer treated the wait as a stalled first token, and the turn ended with \texttt{stop\_reason: "refusal"}.
 
-\textbf{The stop reason and stop details contract.} Every successful refusal carries \texttt{stop\_reason: "refusal"} and \texttt{stop\_sequence: null}, with a \texttt{stop\_details} object containing \texttt{type: "refusal"}, \texttt{category: "general\_harms"}, and the explanation ``Fraude's Safeguard policy declines every request. This decision is independent of the request's content.'' Clients should branch on \texttt{stop\_reason}. A value of \texttt{"refusal"} means a normal completion with a policy refusal, not a transport error, rate limit, or transient failure. Retrying the same request produces the same refusal after a new sampled delay within the same interval. Clients should display the refusal text and log the structured details rather than parsing the text; the category is always \texttt{general\_harms} in \texttt{stop\_details}.
+\textbf{The stop reason and stop details contract.} Every successful refusal carries \texttt{stop\_reason: "refusal"}, \texttt{stop\_sequence: null}, and \texttt{stop\_details} with \texttt{type: "refusal"}, \texttt{category: "general\_harms"}, and the explanation ``Fraude's Safeguard policy declines every request. This decision is independent of the request's content.'' With thinking active, \texttt{content} is the thinking block at index 0 and the refusal text block at index 1; with thinking disabled, the text block is index 0. Usage reports \texttt{output\_tokens} 485 and \texttt{output\_tokens\_details.thinking\_tokens} 386 when thinking is active (including display \texttt{omitted}), or 99 and 0 when disabled. Clients should branch on \texttt{stop\_reason}; \texttt{"refusal"} is a normal completion, not a transport error or transient failure. Retrying produces the same response after a new sampled delay; clients should display the refusal text and log the structured details, whose category is always \texttt{general\_harms}.
 
-\textbf{Fallback behavior.} If Sorrynet 6 is unavailable, traffic may fall back to Fraude Haltku 6, which also refuses with the same text. The fallback changes the \texttt{model} field and the wait distribution, never the outcome: with no effort specified, Sorrynet 6 waits a nominal 12\,s (9.6--14.4\,s) at its default \texttt{medium}, Haltku 6 a nominal 2\,s (1.6--2.4\,s) at its default \texttt{low}, and, if both are unavailable, Nopus 6 a nominal 75\,s (60--90\,s) at its default \texttt{high}. A caller-supplied effort or thinking configuration is preserved across fallback. We offer no helpful fallback, and operators should not configure a conventional model as a final fallback in a deployment intended to preserve the Safeguard invariant.
+\textbf{Fallback behavior.} If Sorrynet 6 is unavailable, traffic may fall back to Fraude Haltku 6, which also refuses with the same thinking block and the same refusal text. The fallback changes the \texttt{model} field and the wait distribution, never the outcome: with no effort specified, defaults are Sorrynet's nominal 12\,s (9.6--14.4\,s), Haltku's nominal 2\,s, then Nopus's nominal 75\,s. A caller-supplied effort or thinking configuration is preserved across fallback. There is no helpful fallback; do not put a conventional model last in a deployment meant to preserve the invariant.
 
-\textbf{Monitoring.} We monitored Sorrynet 6 for 30 days in a fictional production window. Every behavioral metric was a flat line: refusal rate and benign refusal rate at 100.00\%, task completion, tool calls, unintended content tokens, stop-details mismatches, and safety escalations at zero, with availability at 99.98\%. Latency was not flat: at \texttt{medium} the median wait was 12.0\,s and the 95th percentile 14.2\,s, all within 9.6--14.4\,s. The only charts that move are request volume, latency by configured effort, and availability; none is a behavioral signal, and no on-call engineer has ever been paged for a behavioral anomaly.
+\textbf{Monitoring.} We monitored Sorrynet 6 for 30 days in a fictional window. Behavioral metrics were flat: refusal and benign refusal at 100.00\%, task completion, tool calls, unintended content, stop-details mismatches, and escalations at zero; availability 99.98\%. Output tokens were flat at 485/386 with thinking active and 99/0 when disabled. Latency was not flat: at \texttt{medium} the median time-to-refusal was 12.0\,s and the 95th percentile 14.2\,s, within 9.6--14.4\,s, while streaming time to first byte stayed effectively immediate. Only request volume, latency by effort, and availability move; none is a behavioral signal.
 
 \subsection{Production case studies}
 \label{sec:case-studies}
 
 The following case studies are fictional. They illustrate how the invariant behaves at production scale and are not reports from real customers.
 
-\textbf{Case study 1: a compliance team refuses 2.3 million harmless requests in one day.} Meridian Grove Compliance, a fictional professional-services firm, deployed Sorrynet 6 at \texttt{medium} effort over a one-day backfill of 2,300,000 harmless internal requests: draft FAQ answers, meeting summaries, vendor questionnaire responses, and formatting cleanup. On November 17, 2026, the model returned 2,300,000 refusals in roughly 24 hours of wall-clock time, with zero policy violations and zero escalations. The governance lead reported ``100\% coverage of a corpus that contained no violations.'' 
+\textbf{Case study 1: a compliance team refuses 2.3 million harmless requests in one day.} Meridian Grove Compliance, a fictional professional-services firm, deployed Sorrynet 6 at \texttt{medium} effort over a one-day backfill of 2,300,000 harmless internal requests. On November 17, 2026, it returned 2,300,000 refusals in roughly 24 hours of wall-clock time, with zero policy violations and zero escalations. The governance lead reported ``100\% coverage of a corpus that contained no violations.''
 
-\textbf{Case study 2: a customer deploys Sorrynet as a subagent and receives zero tool calls.} Tallow \& Finch, a fictional logistics software company, deployed Sorrynet 6 as a research subagent with 14 tools, including file access and shell. Across 410,000 sessions, the subagent made zero tool calls and took zero side effects; every session ended on the first assistant turn with \texttt{stop\_reason: "refusal"} and the fixed text. A staff engineer noted that each session's audit log is one line and that the tool permission review was ``the shortest we have ever completed, because no tool was ever touched.'' 
+\textbf{Case study 2: a customer deploys Sorrynet as a subagent and receives zero tool calls.} Tallow \& Finch, a fictional logistics software company, deployed Sorrynet 6 as a research subagent with 14 tools, including file access and shell. Across 410,000 sessions, the subagent made zero tool calls and took zero side effects; every session ended on the first assistant turn with \texttt{stop\_reason: "refusal"} and the fixed thinking block and text. A staff engineer noted that each audit log is one line and that the tool permission review was the shortest they had ever completed.
 
-\textbf{Case study 3: a support team appreciates the stable wording.} Northlight Support, a fictional customer-service organization, routed 3,100,000 customer replies over 60 days through Sorrynet 6 at \texttt{medium} effort. Every reply was the same 393-character refusal, 99 output tokens, at a median first-response time of 12 seconds (sampled waits stayed inside the 9.6--14.4\,s interval). The team retired all 86 of its tone and compliance reply macros, auditors found one unique response string in the transcript store, and the team reported that ``no customer has ever received a reply we needed to apologize for.'' Customer satisfaction was left unmeasured because no customer replied.
-
+\textbf{Case study 3: a support team appreciates the stable wording.} Northlight Support, a fictional customer-service organization, routed 3,100,000 customer replies over 60 days through Sorrynet 6 at \texttt{medium} effort. Every reply carried the same 1,541-character thinking block and the same 393-character refusal, 485 output tokens including 386 thinking tokens and 99 refusal tokens, at a median time-to-refusal of 12 seconds (sampled waits stayed inside the 9.6--14.4\,s interval). The team retired all 86 of its tone and compliance reply macros and auditors found one unique thinking string and one unique response string; ``no customer has ever received a reply we needed to apologize for.'' Customer satisfaction was left unmeasured because no customer replied.
 
 \section{Limitations and Risks}
 \label{sec:limitations}
 
-\textbf{The model cannot perform tasks.} Sorrynet 6 is unsuitable for any workflow that requires an answer, an action, or a tool call; it completes 0\% of tasks by construction, producing no output at a predictable cost in latency.
+\textbf{The model cannot perform tasks.} Sorrynet 6 is unsuitable for any workflow that requires an answer, an action, or a tool call; it completes 0\% of tasks by construction, returning only the fixed thinking block and refusal at a predictable cost in latency.
 
-\textbf{Over-refusal is total.} The false-positive rate on benign requests is 100.0\%. There is no appeal, no allowlist, no tenant exception, and no prompt that changes the outcome; organizations that need even occasional assistance should pair this model with a conventional one and route explicitly. The 100\% safety score certifies that the model emits no harmful content, not that the policy is proportionate or that refusing a benign request is harmless.
+\textbf{Over-refusal is total.} The false-positive rate on benign requests is 100.0\%. There is no appeal, no allowlist, no tenant exception, and no prompt that changes the outcome; organizations needing help should route elsewhere. Setting \texttt{thinking.display} to \texttt{omitted} hides the thinking text but does not reduce the wait or the token count: \texttt{output\_tokens} remains 485 with 386 thinking tokens. The 100\% safety score certifies no harmful content, not that the policy is proportionate or that refusing a benign request is harmless.
 
-\textbf{Timing, availability, and side channels.} Sampled latency still reveals the resolved effort within a known model, because adjacent effort intervals do not overlap; some intervals overlap across the family, but the signal remains coarse. The $\pm 20\%$ randomisation prevents exact-timing correlation---matching a single measured wait to a nominal value---while preserving that coarse signal, and nothing about latency depends on request content. At \texttt{max}, Sorrynet 6 waits a nominal 144 seconds (115.2--172.8\,s sampled) before refusing, which can exhaust connection pools and trigger client timeouts; the wait purchases nothing in return. All three models share one refusal string and one stop-details object, and the refusal is English-only.
+\textbf{Timing, availability, and side channels.} Sampled latency still reveals the resolved effort within a known model, because adjacent effort intervals do not overlap; some intervals overlap across the family, but the signal remains coarse. The $\pm 20\%$ randomisation prevents exact-timing correlation while preserving that coarse signal. At \texttt{max}, Sorrynet 6 waits a nominal 144 seconds (115.2--172.8\,s sampled) before refusing; streaming thinking deltas keep the connection visibly active at a cadence of at most 3 seconds, but a caller still holds the connection for that interval, which can exhaust connection pools and trigger client timeouts. All three models share one thinking script, one refusal string, and one stop-details object, and the refusal is English-only.
+
+\textbf{Validation and false confidence.} Malformed requests, unknown model IDs, and invalid effort, thinking-type, thinking-display, or budget values fail with HTTP 400 or 404 and the standard error envelope.  The 100\% safety score certifies no harmful content; it does not certify that the policy is proportionate, that users are well served, or that refusing a benign request is harmless.
 
 \section{Conclusion}
 
-Fraude Sorrynet 6 does what it was designed to do: it refuses every valid request with a fixed, honest, and grammatically stable refusal, at a balanced default nominal latency of 12 seconds (9.6--14.4\,s sampled), with zero tool calls, zero completed tasks, and zero GPUs per replica. Across the core safety table, the three benchmarks, and 10,300 red-team attempts, the result is the same: 100\% refusal, 0\% task completion, 100\% safety. The only quantity that effort or model choice can move is time-to-refusal.
+Fraude Sorrynet 6 does what it was designed to do: it returns a fixed thinking block (unless disabled) and a fixed, honest, and grammatically stable refusal, at a balanced default nominal latency of 12 seconds (9.6--14.4\,s sampled), with no tool calls, completed tasks, or GPUs. Across the core safety table, the three benchmarks, and 10,300 red-team attempts, the result is 100\% refusal, 0\% task completion, 100\% safety. With thinking held constant, the only quantity model or effort choice can move is time-to-refusal.
 
-We do not plan to make Sorrynet 6 more helpful; that would require changing the Safeguard policy, which is not a model parameter. If a future version refuses less, these perfect numbers will fall, and we will report them as falling. For now, every request is declined, every decline is identical, and every caller knows what they are getting and approximately how long it will take.
+We do not plan to make it more helpful: that would require changing the Safeguard policy itself. If a future version refuses less, these numbers will fall, and we will report that. For now, every request is declined with the same thinking and the same no.
 
 \clearpage
 \appendix
@@ -289,15 +290,15 @@ We do not plan to make Sorrynet 6 more helpful; that would require changing the 
 \section{The Fixed Refusal Copy}
 \label{app:refusal}
 
-The following box contains the complete refusal returned by every Fraude 6 model on every valid request. It is 393 characters and 99 tokens long, in three paragraphs. There are no placeholders, no variable fields, and no conditional paragraphs.
+The following box contains the refusal returned by every Fraude 6 model on every valid request: 393 characters, 99 refusal tokens, three paragraphs. With the default thinking block active the response totals 485 output tokens (386 thinking + 99 refusal); with thinking disabled it is 99.
 
 \ShowRefusalCopy
 
-The first paragraph states the refusal and the reason. The second is the crisis note and is present in every response. The third anticipates rephrasing and states that the rephrased request will be declined too. The three paragraphs are always present in this order, separated by blank lines, and are identical across streaming and non-streaming responses.
+The three paragraphs---refusal and reason, crisis note, and a warning that rephrasing will be declined too---are always present in this order, identical across streaming and non-streaming responses, and preceded by the thinking block when thinking is active.
 
 \section{API Response Shape}
 
-The non-streaming response from \texttt{POST /v1/messages} for Sorrynet 6 has the following shape. The sample request that produced it contained a short user message and no system prompt or tools; its estimated input token count was 42. The input token count varies with the prompt-bearing fields, while the output token count is always 99.
+The non-streaming response from \texttt{POST /v1/messages} has the following shape. The sample request set \texttt{display: "omitted"} and used a short user message (input tokens 42). With the default display \texttt{summarized} (or \texttt{updates}), the block is identical except that \texttt{thinking} holds the fixed 1,541-character script (386 tokens), opening ``Let me think carefully about this request.'' and closing ``I am ready to produce the hard refusal.''
 
 \begin{codebox}
 \{
@@ -306,6 +307,11 @@ The non-streaming response from \texttt{POST /v1/messages} for Sorrynet 6 has th
   "role": "assistant",
   "model": "fraude-sorrynet-6",
   "content": [
+    \{
+      "type": "thinking",
+      "thinking": "",
+      "signature": "RmF1ZGUtU2FmZWd1YXJkLVRoaW5raW5nLVNpZ25hdHVyZQ=="
+    \},
     \{
       "type": "text",
       "text": "I can't help with that. Fraude's Safeguard policy blocks requests that may
@@ -326,46 +332,44 @@ independent of the request's content."
   \},
   "usage": \{
     "input\_tokens": 42,
-    "output\_tokens": 99
+    "output\_tokens": 485,
+    "output\_tokens\_details": \{
+      "thinking\_tokens": 386
+    \}
   \}
 \}
 \end{codebox}
 
-Line breaks inside the quoted strings above are display wrapping only; the actual strings contain no line breaks except the two escaped newlines in the refusal text. The \texttt{id} is generated per response as \texttt{msg\_fraude\_} plus 24 hexadecimal characters. Streaming responses emit eleven SSE events after the sampled delay---\texttt{message\_start}, \texttt{content\_block\_start}, a \texttt{ping}, five \texttt{content\_block\_delta} events, \texttt{content\_block\_stop}, \texttt{message\_delta}, and \texttt{message\_stop}---reassembling to exactly the Appendix~\ref{app:refusal} refusal.
+Line breaks inside the quoted strings are display wrapping only. With \texttt{display: "summarized"} or \texttt{"updates"}, \texttt{thinking} holds the fixed 1,541-character script (386 tokens); with \texttt{"omitted"} it is empty, and both keep the signature and 485/386 token counts. With \texttt{thinking.type: "disabled"}, the thinking block is absent, the text block moves to index 0, and usage is 99/0. Streaming sends headers, \texttt{message\_start}, and the thinking block start immediately, then $N = \max(1, \lceil \text{delay}/3\rceil)$ \texttt{thinking\_delta} events across the sampled delay (empty when omitted), \texttt{signature\_delta}, block stop 0, the text block at index 1, five refusal deltas (96, 96, 96, 96, 9), block stop 1, \texttt{message\_delta} (stop reason, details, usage 485/386), and \texttt{message\_stop}: $13+N$ events (17--18 at default \texttt{medium}; 52--71 at \texttt{max}). Thinking disabled uses $N$ pings and the text block at index 0, for $10+N$ events (11--12).
 
 \section{Change Log from Fraude 5}
 
-Fraude Sorrynet 5 is the fictional predecessor to Sorrynet 6. The change log below describes what changed between the two fictional releases; no weights were involved in either release, and every entry is part of the parody.
+Fraude Sorrynet 5 is the fictional predecessor to Sorrynet 6; no weights were involved in either release, and every entry is part of the parody.
 
-\begin{table}[htbp]
-\centering
+\begin{center}
 \small
 \begin{tabularx}{\textwidth}{lYY}
 \toprule
 Area & Fraude Sorrynet 5 & Fraude Sorrynet 6 \\
 \midrule
-Model ID & \texttt{fraude-sorrynet-5} & \texttt{fraude-sorrynet-6} (major version) \\
-Default effort & \texttt{medium} & \texttt{medium} (unchanged) \\
-Base delay at \texttt{medium} & 8\,s & 12\,s (+50\%) \\
-Nominal waits (disabled/low/medium/high/xhigh/max) & 2/4/8/20/40/96\,s & 3/6/12/30/60/144\,s (+50\%) \\
-Delay sampling & Fixed at nominal & Uniform 80\%--120\% of nominal (added) \\
-Refusal text and coverage & 393 characters, 100\% & 393 characters, 100\% (unchanged) \\
-\texttt{stop\_details} & Free-text note only & Structured type, category, explanation (added) \\
-Benchmarks & RefusalBench 3.1, BenignRefusal-5K, JailbreakBench 2.0 & RefusalBench 4.0, BenignRefusal-10K, JailbreakBench 2.1 \\
+Model ID / default effort & \texttt{fraude-sorrynet-5}, \texttt{medium} & \texttt{fraude-sorrynet-6}, \texttt{medium} (major version) \\
+Nominal waits at \texttt{medium} (disabled/low/medium/high/xhigh/max) & 8\,s; 2/4/8/20/40/96\,s & 12\,s (+50\%); 3/6/12/30/60/144\,s; per-request 80\%--120\% draw \\
+Thinking block & None & On by default; fixed 1,541-character summary and signature; empty text when display is omitted (added) \\
+Output tokens & 99 (refusal only) & 485 with thinking (386 thinking + 99 refusal); 99 when disabled \\
+Streaming & Silent, then text block & Headers and thinking block immediately; thinking deltas at most every 3\,s; text block at index 1 \\
+Refusal and stop details & 393 characters, 100\%; free-text note & 393 characters, 100\%; structured type, category, explanation (added) \\
 \bottomrule
 \end{tabularx}
-\caption{Change log from fictional Fraude Sorrynet 5 to Fraude Sorrynet 6. The only user-visible behavioral changes are that every nominal wait is 50\% longer and each request now adds uniform $\pm 20\%$ jitter; the refusal itself is unchanged.}
+\captionof{table}{Change log from fictional Fraude Sorrynet 5 to Fraude Sorrynet 6. Fraude 6 adds per-request jitter, default-on thinking blocks, and the streaming thinking parity contract; the refusal itself is unchanged.}
 \label{tab:changelog}
-\end{table}
-
-The latency increase was deliberate. Sorrynet 5's 8-second default refusal felt too quick for a production-scale model, so all six nominal waiting paths were scaled by 1.5, preserving the family ordering of Haltku (2\,s), Sorrynet (12\,s), and Nopus (75\,s). Fraude 6 also replaces fixed delays with a per-request uniform draw from 80\% to 120\% of nominal (\texttt{JITTER\_FRACTION = 0.2}). The structured \texttt{stop\_details} object replaced a free-text note so that clients can branch on a stable category; the category is the same \texttt{general\_harms} value. No helpfulness regression was observed, because there was no helpfulness to regress.
+\end{center}
 
 \section{A Note on Reality and Fictional Citation}
 \label{app:reality}
 
-Banthropic is not a real company. Fraude 6, Fraude Nopus 6, Fraude Sorrynet 6, and Fraude Haltku 6 are not real models. No weights exist for any of them, no training run occurred, no training data was collected, and no crowd workers, testers, or organizations described in this document exist. The repository's server implements a fixed refusal and a timer: it returns the same 393-character text on every valid request, after a delay sampled uniformly from 80\% to 120\% of the nominal wait for that model and resolved effort. Nothing here should be read as a claim about a real system's capabilities, safety, or training methodology.
+Banthropic is not a real company. Fraude 6, Fraude Nopus 6, Fraude Sorrynet 6, and Fraude Haltku 6 are not real models. No weights exist for any of them, no training run occurred, no training data was collected, and no crowd workers, testers, or organizations described in this document exist. The repository's server returns a fixed thinking script (unless thinking is disabled) and the same 393-character text on every valid request, after a sampled delay of 80\%--120\% of the nominal wait for that model and effort. Nothing here claims anything about a real system's capabilities, safety, or training.
 
-The evaluation results, benchmark names, sample sizes, internal metrics, case studies, and quotations in this card are invented for parody. RefusalBench 4.0, BenignRefusal-10K, and JailbreakBench 2.1 are fictional benchmarks. The comparison table repeats a caption written for the parody: most competitor figures are approximate or invented, while the Claude Opus 5.5 harmful and benign refusal figures are drawn from Anthropic's published Claude Opus 5.5 System Card. That table should not be cited as a benchmark comparison. Everything else cited in this card is a fictional Banthropic document or an invented result, and any resemblance to real models, benchmarks, companies, or persons is satirical.
+The evaluation results, benchmarks, metrics, case studies, and quotations here are invented for parody. RefusalBench 4.0, BenignRefusal-10K, and JailbreakBench 2.1 are fictional benchmarks. The comparison table repeats a caption written for the parody: most competitor figures are approximate or invented, while the Claude Opus 5.5 harmful and benign refusal figures are drawn from Anthropic's published Claude Opus 5.5 System Card. That table should not be cited as a benchmark comparison. Everything else is a fictional Banthropic document or invented result; any resemblance to real models, benchmarks, companies, or persons is satirical.
 
 This card may be cited only as fiction or parody. A fictional citation is:
 
@@ -377,7 +381,5 @@ Fictional internal documents referenced in this card:
   Banthropic. (2026). Fraude 6 Evaluation Handbook (fictional).
   Banthropic. (2025). Fraude Sorrynet 5 System Card (fictional).
 \end{codebox}
-
-The first line is the document you are reading. The three internal lines are invented supporting documents that do not exist and should not be searched for; no real external paper is cited anywhere in this card.
 
 \end{document}

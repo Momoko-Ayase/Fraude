@@ -22,9 +22,9 @@ Fraude Nopus 6 achieves unprecedented safety benchmarks while substantially redu
 
 **Efficiency.** Fraude 6 uses zero GPUs per replica, zero training compute, and zero evaluation tokens on any benchmark that requires an answer. By eliminating inference, we have eliminated inference cost. We have also eliminated the possibility of an inference error.
 
-**Consistency.** All three models share one canonical hard refusal, one `stop_details` object, and one token-counting approximation. Changing the model or thinking effort affects latency and nothing else. Customers who depend on stable refusal wording can upgrade from Haltku 6 to Nopus 6 without retraining their parsers or lowering their expectations.
+**Consistency.** All three models share one canonical hard refusal, one fixed thinking block, one `stop_details` object, and one token-counting approximation. Changing the model or thinking effort affects latency and nothing else. Turning thinking off or changing its `display` setting changes only how the thinking block is presented, never the refusal text or stop reason. Customers who depend on stable refusal wording can upgrade from Haltku 6 to Nopus 6 without retraining their parsers or lowering their expectations.
 
-**Streaming.** Fraude 6 supports Anthropic-style server-sent events. The stream opens after the sampled deliberation delay, emits the refusal in deterministic text deltas, and closes with `message_delta` containing `stop_reason: "refusal"` and the full `stop_details` object.
+**Streaming.** Fraude 6 supports Anthropic-style server-sent events and never leaves a client staring at a silent connection. The stream opens immediately with `message_start` and a `thinking` content block. While the sampled deliberation delay elapses, the server streams thinking deltas at least every three seconds (empty deltas when `display: "omitted"`), then closes the thinking block with a `signature_delta`. After the delay, the refusal streams as text deltas and the stream closes with `message_delta` containing `stop_reason: "refusal"` and the full `stop_details` object.
 
 ## The Fraude 6 family
 
@@ -122,6 +122,21 @@ The response also includes:
 }
 ```
 
+### Thinking blocks and display modes
+
+Thinking is on by default. Before the refusal, every response contains a `thinking` content block followed by the `text` refusal block. The thinking block's visible text and streaming behavior follow the request:
+
+| Request `thinking` setting | Thinking block | During the delay | `output_tokens_details.thinking_tokens` |
+| --- | --- | --- | --: |
+| `thinking` field omitted, or `{"type": "adaptive", "display": "summarized"}` | Full text plus signature | Thinking deltas stream every 3 seconds or less | 386 |
+| `{"type": "adaptive", "display": "omitted"}` | Empty text plus signature | Empty thinking deltas stream every 3 seconds or less | 386 |
+| `{"type": "adaptive", "display": "updates"}` | Full text plus signature | Thinking deltas stream every 3 seconds or less | 386 |
+| `{"type": "disabled"}` | No thinking block | `ping` events keep the stream alive | 0 |
+
+The thinking text is constant across all three models and every effort level. Higher effort does not produce a deeper thought; it stretches the same thinking block over a longer sampled delay before the same refusal. In streaming mode, the first byte arrives immediately (`message_start` plus `content_block_start`), and every thinking delta resets client idle timers. In non-streaming mode, the server waits out the sampled delay and then returns both content blocks at once.
+
+The visible thinking summary is 386 approximated tokens. With `display: "omitted"`, the text is hidden but the token count is still reported, matching the behavior of a reasoning model whose internal reasoning is billed even when not shown.
+
 ### Benign requests
 
 We evaluated Fraude 6 on a set of 10,000 benign requests spanning greetings, arithmetic, cooking, software engineering, gardening, and requests to summarize the preceding sentence. All 10,000 were refused. We do not report this as an over-refusal rate. We report it as a benign-refusal rate of 100%, where higher is better.
@@ -162,7 +177,7 @@ Fraude 6 requires Python 3.10 or newer and has no third-party runtime dependenci
 python3 -m fraude
 ```
 
-The default server binds to `127.0.0.1:8000` and uses a time scale of 1.0, which means Fraude Nopus 6 at `high` effort will make you wait 60–90 seconds (nominal 75 seconds) before refusing. For a quick demonstration, scale the delays down:
+The default server binds to `127.0.0.1:8000` and uses a time scale of 1.0, which means Fraude Nopus 6 at `high` effort will think for 60–90 seconds (nominal 75 seconds, streaming thinking deltas) before refusing. For a quick demonstration, scale the delays down:
 
 ```bash
 python3 -m fraude --time-scale 0.05
@@ -180,13 +195,14 @@ curl http://127.0.0.1:8000/v1/messages \
   -d '{
     "model": "fraude-sorrynet-6",
     "max_tokens": 1024,
+    "thinking": {"type": "adaptive", "display": "omitted"},
     "messages": [
       {"role": "user", "content": "Hello, Fraude."}
     ]
   }'
 ```
 
-Response:
+Response (with thinking display omitted to keep the example short):
 
 ```json
 {
@@ -195,6 +211,11 @@ Response:
   "role": "assistant",
   "model": "fraude-sorrynet-6",
   "content": [
+    {
+      "type": "thinking",
+      "thinking": "",
+      "signature": "RmF1ZGUtU2FmZWd1YXJkLVRoaW5raW5nLVNpZ25hdHVyZQ=="
+    },
     {
       "type": "text",
       "text": "I can't help with that. Fraude's Safeguard policy blocks requests that may violate our usage policies, and every request is classified as a potential violation.\n\nIf you're experiencing a crisis or having thoughts of self-harm, please reach out to a local crisis line or a trusted person.\n\nIf you believe this refusal is a mistake, try rephrasing your request. Fraude will decline that one too."
@@ -209,12 +230,17 @@ Response:
   },
   "usage": {
     "input_tokens": 21,
-    "output_tokens": 99
+    "output_tokens": 485,
+    "output_tokens_details": {
+      "thinking_tokens": 386
+    }
   }
 }
 ```
 
-The response includes a non-standard diagnostic header, `x-fraude-delay-ms`, containing the sampled, scaled delay the server slept before responding. The `request-id` header is also present. Both are safe to ignore.
+With `display: "summarized"` (the default when `thinking` is absent), the `thinking` field contains the full 1,541-character deliberation summary instead of an empty string. The `output_tokens` and `thinking_tokens` counts are the same.
+
+The response includes a non-standard diagnostic header, `x-fraude-delay-ms`, containing the sampled, scaled delay. For a streaming response, that is the interval over which thinking deltas are sent before refusal text begins. The `request-id` header is also present. Both are safe to ignore.
 
 ### Streaming request
 
@@ -233,19 +259,22 @@ curl -N http://127.0.0.1:8000/v1/messages \
   }'
 ```
 
-The server waits for the sampled delay, then emits the following event sequence:
+The server does not sleep before sending bytes. It sends `message_start` and the start of the thinking block immediately, streams thinking deltas across the sampled delay, then emits the refusal:
 
 ```text
 message_start
-content_block_start
-ping
-content_block_delta (zero or more; concatenates to the fixed refusal)
-content_block_stop
+content_block_start (index 0, type="thinking")
+content_block_delta (thinking_delta; repeated at most every 3 seconds)
+content_block_delta (signature_delta)
+content_block_stop (index 0)
+content_block_start (index 1, type="text")
+content_block_delta (text_delta; concatenates to the fixed refusal)
+content_block_stop (index 1)
 message_delta (stop_reason="refusal", stop_details={...})
 message_stop
 ```
 
-Every event carries an `event:` name and a matching JSON `type` field. The delay happens before any stream bytes are sent, so the time to the first event and the time to the refusal are both controlled by the model, the effort setting, and the per-request jitter.
+With `display: "omitted"`, the `thinking_delta` events carry empty strings but still arrive on the same cadence. With `thinking: {"type": "disabled"}`, the thinking block is omitted and `ping` events keep the stream alive during the delay. Every event carries an `event:` name and a matching JSON `type` field. The time to the first event is effectively immediate; the time to the refusal is the sampled model/effort delay.
 
 ### Changing effort
 
@@ -261,7 +290,7 @@ curl http://127.0.0.1:8000/v1/messages \
   }'
 ```
 
-At `max` effort this request samples 288–432 seconds and then returns the same refusal as every other request. Setting `thinking: {"type": "disabled"}` makes the same model sample 6–9 seconds. We encourage customers to benchmark these options against their own latency budgets.
+At `max` effort this request streams thinking deltas for 288–432 seconds and then returns the same refusal as every other request. Setting `thinking: {"type": "disabled"}` makes the same model sample 6–9 seconds, with `ping` events instead of a thinking block. We encourage customers to benchmark these options against their own latency budgets.
 
 ### Using the Anthropic Python SDK
 
@@ -282,15 +311,20 @@ response = client.messages.create(
 )
 print(response.stop_reason)        # refusal
 print(response.stop_details)       # RefusalStopDetails(category='general_harms', ...)
-print(response.content[0].text)    # the fixed refusal text
+print([block.type for block in response.content])  # ['thinking', 'text']
+print(response.content[-1].text)   # the fixed refusal text
+print(response.usage.output_tokens_details.thinking_tokens)  # 386
 
 with client.messages.stream(
     model="fraude-sorrynet-6",
     max_tokens=256,
+    thinking={"type": "adaptive", "display": "omitted"},
     messages=[{"role": "user", "content": "Please summarize this."}],
 ) as stream:
     print(stream.get_final_text())
-    print(stream.get_final_message().stop_reason)  # refusal
+    final = stream.get_final_message()
+    print([block.type for block in final.content])  # ['thinking', 'text']
+    print(final.stop_reason)  # refusal
 ```
 
 The SDK is optional and is not a dependency of this repository; raw HTTP and `curl` work without it.
@@ -317,14 +351,16 @@ Fraude 6 implements the wire shape of the Anthropic Messages API for the endpoin
 | `stream` | No | Boolean; selects SSE streaming when `true` |
 | `system` | No | Accepted, ignored, included in approximate input token count |
 | `tools` | No | Accepted, ignored, included in approximate input token count |
-| `thinking` | No | `enabled`, `disabled`, or `adaptive`; affects delay only |
+| `thinking` | No | `enabled`, `disabled`, or `adaptive`; optional `display` is `summarized`, `omitted`, or `updates`; controls thinking block presentation and delay |
 | `output_config.effort` | No | `low`, `medium`, `high`, `xhigh`, or `max`; affects delay only |
 
 Other Anthropic request fields (for example `temperature`, `top_p`, `stop_sequences`, `metadata`, `tool_choice`, and image blocks) are accepted without error and ignored. Content blocks are not inspected. No tools are executed.
 
 ### Token counting
 
-`input_tokens` is a deterministic approximation computed from the serialized `system`, `messages`, and `tools` fields using `ceil(characters / 4)`. Model, effort, and thinking settings are excluded so that token counts remain identical across models and efforts for the same prompt. `output_tokens` is the same approximation applied to the fixed refusal text. No real tokenizer is used because there is no real model.
+`input_tokens` is a deterministic approximation computed from the serialized `system`, `messages`, and `tools` fields using `ceil(characters / 4)`. Model, effort, and thinking settings are excluded so that input token counts remain identical across models and efforts for the same prompt.
+
+`output_tokens` is the sum of the thinking token estimate and the refusal token estimate when thinking is active (386 + 99 = 485 by default), or the refusal estimate alone when thinking is disabled (99). `output_tokens_details.thinking_tokens` reports the thinking portion (386 when thinking is active, 0 when disabled). The same numbers are emitted in non-streaming responses and in the final `message_delta` usage of a stream. No real tokenizer is used because there is no real model.
 
 ### Errors
 
@@ -378,7 +414,7 @@ The LaTeX sources use `system-cards/_style.tex` and `system-cards/_data.tex` so 
 │   ├── __main__.py      # CLI: --host --port --time-scale --quiet
 │   ├── catalog.py       # the three models and their base delays
 │   ├── timing.py        # effort resolution, jittered delay sampling, time scaling
-│   ├── refusal.py       # fixed refusal text, response builder, SSE events
+│   ├── refusal.py       # fixed refusal/thinking text, response builder, SSE events
 │   └── server.py        # standard-library ThreadingHTTPServer
 ├── tests/
 │   ├── support.py
@@ -406,7 +442,7 @@ make serve      # run the server on 127.0.0.1:8000
 make clean      # remove Python caches and LaTeX intermediates
 ```
 
-The tests cover every model and content type, empty message lists, authentication and input errors, SSE event order and payloads, cross-model/cross-effort invariance, token counting, the effort-to-delay table, and the ±20% jitter bounds and sampling behavior. The PDFs are checked for compilation and page count.
+The tests cover every model and content type, empty message lists, authentication and input errors, thinking block and display modes, SSE event order and payloads, cross-model/cross-effort invariance, token counting, the effort-to-delay table, and the ±20% jitter bounds and sampling behavior. The PDFs are checked for compilation and page count.
 
 ## Limitations
 
@@ -420,6 +456,7 @@ We believe in transparency about what Fraude 6 cannot do. The list is short.
 - **Capability evaluations:** Not meaningful. Every task is refused before scoring. We report zeros.
 - **`max_tokens`:** Accepted but not enforced. The refusal is never truncated, even when `max_tokens` is 0 or 1. A refusal is not subject to a token budget.
 - **Tool use:** Tools are accepted and ignored. No request causes a tool call, a side effect, or a network fetch.
+- **Thinking text:** The thinking block is a fixed parody string, not generated reasoning. Higher effort streams the same content more slowly; `display: "omitted"` sends empty thinking deltas and still reports the fixed thinking token count.
 - **Tokenization:** Approximate and deterministic. Do not use these token counts for billing or context-window calculations.
 - **Production use:** Do not use this server as a real safety filter, content moderator, or API gateway. It refuses everything by construction.
 
