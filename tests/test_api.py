@@ -277,14 +277,17 @@ class DelayHeaderTests(unittest.TestCase):
         cls.harness.close()
 
     def test_delay_header_reflects_model_and_effort(self) -> None:
+        # time_scale=0.0005 turns nominal seconds into milliseconds:
+        # 2 s -> 1 ms nominal, 12 s -> 6 ms, 75 s -> 37.5 ms, 360 s -> 180 ms.
+        # With ±20% jitter, each sampled delay must stay inside its interval.
         cases = [
-            ("fraude-haltku-6", {}, 1),
-            ("fraude-sorrynet-6", {}, 6),
-            ("fraude-nopus-6", {}, 38),
-            ("fraude-nopus-6", {"output_config": {"effort": "max"}}, 180),
-            ("fraude-nopus-6", {"thinking": {"type": "disabled"}}, 4),
+            ("fraude-haltku-6", {}, 1, 1),
+            ("fraude-sorrynet-6", {}, 5, 7),
+            ("fraude-nopus-6", {}, 30, 45),
+            ("fraude-nopus-6", {"output_config": {"effort": "max"}}, 144, 216),
+            ("fraude-nopus-6", {"thinking": {"type": "disabled"}}, 3, 5),
         ]
-        for model, extra, expected_ms in cases:
+        for model, extra, low_ms, high_ms in cases:
             with self.subTest(model=model, extra=extra):
                 status, headers, body = self.harness.json_request(
                     "POST",
@@ -292,7 +295,9 @@ class DelayHeaderTests(unittest.TestCase):
                     payload=message_payload(model, **extra),
                 )
                 self.assertEqual(status, 200, body)
-                self.assertEqual(int(headers["x-fraude-delay-ms"]), expected_ms)
+                actual_ms = int(headers["x-fraude-delay-ms"])
+                self.assertGreaterEqual(actual_ms, low_ms)
+                self.assertLessEqual(actual_ms, high_ms)
                 self.assertEqual(body["stop_reason"], "refusal")
 
 

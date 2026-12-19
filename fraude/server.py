@@ -20,9 +20,8 @@ from .refusal import (
 )
 from .timing import (
     EffortError,
-    compute_delay_seconds,
     resolve_effort,
-    scale_delay,
+    sample_delay_seconds,
 )
 
 MAX_BODY_BYTES = 16 * 1024 * 1024
@@ -244,8 +243,8 @@ class FraudeHandler(BaseHTTPRequestHandler):
         except EffortError as exc:
             raise ApiError(400, "invalid_request_error", str(exc)) from exc
 
-        delay = scale_delay(
-            compute_delay_seconds(spec, multiplier), self.server.time_scale
+        delay = sample_delay_seconds(
+            spec, multiplier, time_scale=self.server.time_scale
         )
         delay_ms = int(round(delay * 1000))
         if delay > 0:

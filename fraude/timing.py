@@ -6,11 +6,14 @@ time-to-refusal.
 
 Timing model
 ------------
-base_delay_seconds (model-specific, calibrated at medium effort) x effort
-multiplier. ``thinking: {"type": "disabled"}`` takes the fastest path.
+Nominal delay is base_delay_seconds (model-specific, calibrated at medium
+effort) x effort multiplier. ``thinking: {"type": "disabled"}`` takes the
+fastest path. For each request, the actual delay is drawn uniformly from
+80% to 120% of the nominal delay (±20% jitter), so two requests with the same
+settings do not wait for exactly the same duration.
 
-The default wall-clock delays are intentionally long enough to look like a
-real reasoning model thinking:
+Nominal wall-clock delays are intentionally long enough to look like a real
+reasoning model thinking:
 
 * Haltku 6: 1s disabled, 2s low (default), 4s medium, 10s high, 20s xhigh,
   48s max.
@@ -22,6 +25,7 @@ real reasoning model thinking:
 
 from __future__ import annotations
 
+import random
 from collections.abc import Mapping
 from typing import Any
 
@@ -38,6 +42,10 @@ EFFORT_MULTIPLIERS: dict[str, float] = {
 }
 
 THINKING_DISABLED_MULTIPLIER = 0.25
+
+# Actual delay is sampled uniformly from nominal * (1 - JITTER_FRACTION) to
+# nominal * (1 + JITTER_FRACTION).
+JITTER_FRACTION = 0.2
 
 
 class EffortError(ValueError):
@@ -137,3 +145,27 @@ def scale_delay(delay_seconds: float, time_scale: float) -> float:
     if time_scale < 0:
         raise ValueError("time_scale must be non-negative")
     return delay_seconds * time_scale
+
+
+def delay_bounds_seconds(
+    spec: ModelSpec, multiplier: float
+) -> tuple[float, float]:
+    """Return the inclusive (low, high) jitter interval around nominal delay."""
+    nominal = compute_delay_seconds(spec, multiplier)
+    return (
+        nominal * (1.0 - JITTER_FRACTION),
+        nominal * (1.0 + JITTER_FRACTION),
+    )
+
+
+def sample_delay_seconds(
+    spec: ModelSpec,
+    multiplier: float,
+    *,
+    rng: random.Random | None = None,
+    time_scale: float = 1.0,
+) -> float:
+    """Sample the scaled refusal delay uniformly from the jitter interval."""
+    lower, upper = delay_bounds_seconds(spec, multiplier)
+    uniform = rng.uniform if rng is not None else random.uniform
+    return scale_delay(uniform(lower, upper), time_scale)

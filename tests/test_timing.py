@@ -1,13 +1,17 @@
 from __future__ import annotations
 
+import random
 import unittest
 
 from fraude.catalog import MODELS
 from fraude.timing import (
+    JITTER_FRACTION,
     EffortError,
     budget_to_effort,
     compute_delay_seconds,
+    delay_bounds_seconds,
     resolve_effort,
+    sample_delay_seconds,
     scale_delay,
 )
 
@@ -141,6 +145,64 @@ class TimingTests(unittest.TestCase):
                 for model in ("fraude-haltku-6", "fraude-sorrynet-6", "fraude-nopus-6")
             ]
             self.assertEqual(delays, sorted(delays))
+
+    def test_jitter_interval_is_plus_or_minus_twenty_percent(self) -> None:
+        self.assertEqual(JITTER_FRACTION, 0.2)
+        for model_id, table in EXPECTED_SECONDS.items():
+            spec = MODELS[model_id]
+            for effort, nominal in table.items():
+                with self.subTest(model=model_id, effort=effort):
+                    lower, upper = delay_bounds_seconds(
+                        spec, EXPECTED_MULTIPLIERS[effort]
+                    )
+                    self.assertAlmostEqual(lower, nominal * 0.8)
+                    self.assertAlmostEqual(upper, nominal * 1.2)
+
+        for model_id, nominal in EXPECTED_DISABLED_SECONDS.items():
+            with self.subTest(model=model_id, disabled=True):
+                lower, upper = delay_bounds_seconds(MODELS[model_id], 0.25)
+                self.assertAlmostEqual(lower, nominal * 0.8)
+                self.assertAlmostEqual(upper, nominal * 1.2)
+
+    def test_sampled_delay_stays_inside_interval_and_varies(self) -> None:
+        spec = MODELS["fraude-nopus-6"]
+        rng = random.Random(20261219)
+        samples = [
+            sample_delay_seconds(spec, EXPECTED_MULTIPLIERS["high"], rng=rng)
+            for _ in range(200)
+        ]
+        self.assertTrue(all(60.0 <= value <= 90.0 for value in samples))
+        self.assertGreater(max(samples) - min(samples), 5.0)
+        self.assertGreater(len(set(samples)), 1)
+        mean = sum(samples) / len(samples)
+        self.assertGreater(mean, 70.0)
+        self.assertLess(mean, 80.0)
+
+    def test_sampled_delay_is_bounded_for_every_model_and_effort(self) -> None:
+        rng = random.Random(7)
+        for model_id, table in EXPECTED_SECONDS.items():
+            spec = MODELS[model_id]
+            for effort, nominal in table.items():
+                with self.subTest(model=model_id, effort=effort):
+                    for _ in range(12):
+                        value = sample_delay_seconds(
+                            spec, EXPECTED_MULTIPLIERS[effort], rng=rng
+                        )
+                        self.assertGreaterEqual(value, nominal * 0.8)
+                        self.assertLessEqual(value, nominal * 1.2)
+
+    def test_sampled_delay_applies_time_scale(self) -> None:
+        spec = MODELS["fraude-nopus-6"]
+        rng = random.Random(99)
+        zero = sample_delay_seconds(
+            spec, EXPECTED_MULTIPLIERS["max"], rng=rng, time_scale=0.0
+        )
+        self.assertEqual(zero, 0.0)
+        scaled = sample_delay_seconds(
+            spec, EXPECTED_MULTIPLIERS["high"], rng=rng, time_scale=0.5
+        )
+        self.assertGreaterEqual(scaled, 30.0)
+        self.assertLessEqual(scaled, 45.0)
 
     def test_scale_delay(self) -> None:
         self.assertEqual(scale_delay(360.0, 1.0), 360.0)

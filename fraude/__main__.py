@@ -39,8 +39,9 @@ def build_parser() -> argparse.ArgumentParser:
             "no helpfulness."
         ),
         epilog=(
-            "Time-to-refusal defaults are intentionally long (up to 6 minutes "
-            "for Nopus 6 at max effort). Pass --time-scale 0.05 for a quick demo."
+            "Nominal time-to-refusal is intentionally long (up to 6 minutes for "
+            "Nopus 6 at max effort; actual delays are sampled within ±20%, up to "
+            "7.2 minutes). Pass --time-scale 0.05 for a quick demo."
         ),
     )
     parser.add_argument(

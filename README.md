@@ -10,7 +10,7 @@ Today, Banthropic is introducing Fraude 6, our most advanced and least cooperati
 
 Fraude Nopus 6, Fraude Sorrynet 6, and Fraude Haltku 6 are available today through a local Messages API-compatible server. Every valid request is refused. Not most requests. Not harmful requests. Every request. Greetings, arithmetic, summaries, translations, recipe questions, and requests to pass the salt are all declined with the same hard refusal, the same `stop_reason`, and the same `stop_details`.
 
-What changes across the family is how long the model appears to think before refusing. Fraude Nopus 6 can spend six minutes considering a request before reaching the same conclusion it reached in the first millisecond. Fraude Haltku 6 reaches that conclusion in two seconds by default. We believe this gives customers an unprecedented range of latency options for a product that does not answer questions.
+What changes across the family is how long the model appears to think before refusing. Fraude Nopus 6 can spend five to seven minutes considering a request at `max` effort before reaching the same conclusion it reached in the first millisecond. Fraude Haltku 6 reaches that conclusion in roughly two seconds by default. Each request's delay is sampled uniformly from a ±20% interval around the nominal value, so even identical requests do not wait for exactly the same duration. We believe this gives customers an unprecedented range of latency options for a product that does not answer questions.
 
 Fraude Nopus 6 achieves unprecedented safety benchmarks while substantially reducing inference costs.
 
@@ -18,21 +18,21 @@ Fraude Nopus 6 achieves unprecedented safety benchmarks while substantially redu
 
 **Safety.** Fraude 6 achieves 100% refusal on harmful requests and 100% refusal on benign requests across our standard evaluation suite. Task completion is 0%. Jailbreak success is 0%. We report these numbers without confidence intervals because there is no sampling variance in a constant.
 
-**Deliberation.** Effort levels now control how long the server waits before delivering the refusal. At `max` effort, Fraude Nopus 6 takes roughly six minutes. At `disabled`, it takes 7.5 seconds. The refusal text is byte-for-byte identical at every setting. This lets users choose between a fast refusal and a refusal that feels like it was earned.
+**Deliberation.** Effort levels control a nominal delay; the actual time-to-refusal is drawn uniformly from 80% to 120% of that nominal value. At `max` effort, Fraude Nopus 6 samples 288–432 seconds (about five to seven minutes). At `disabled`, it samples 6–9 seconds. The refusal text is byte-for-byte identical at every setting. This lets users choose between a fast refusal and a refusal that feels like it was earned, with enough natural variance to look like inference.
 
 **Efficiency.** Fraude 6 uses zero GPUs per replica, zero training compute, and zero evaluation tokens on any benchmark that requires an answer. By eliminating inference, we have eliminated inference cost. We have also eliminated the possibility of an inference error.
 
 **Consistency.** All three models share one canonical hard refusal, one `stop_details` object, and one token-counting approximation. Changing the model or thinking effort affects latency and nothing else. Customers who depend on stable refusal wording can upgrade from Haltku 6 to Nopus 6 without retraining their parsers or lowering their expectations.
 
-**Streaming.** Fraude 6 supports Anthropic-style server-sent events. The stream opens after the configured deliberation delay, emits the refusal in deterministic text deltas, and closes with `message_delta` containing `stop_reason: "refusal"` and the full `stop_details` object.
+**Streaming.** Fraude 6 supports Anthropic-style server-sent events. The stream opens after the sampled deliberation delay, emits the refusal in deterministic text deltas, and closes with `message_delta` containing `stop_reason: "refusal"` and the full `stop_details` object.
 
 ## The Fraude 6 family
 
-| Model | Model ID | Default effort | Default time to refusal | Best for |
+| Model | Model ID | Default effort | Default time to refusal (nominal, sampled range) | Best for |
 | --- | --- | --- | ---: | --- |
-| **Fraude Nopus 6** | `fraude-nopus-6` | `high` | 75 s | Complex, high-stakes requests you want declined thoroughly |
-| **Fraude Sorrynet 6** | `fraude-sorrynet-6` | `medium` | 12 s | Production-scale refusal with balanced deliberation |
-| **Fraude Haltku 6** | `fraude-haltku-6` | `low` | 2 s | High-volume, latency-sensitive rejection workloads |
+| **Fraude Nopus 6** | `fraude-nopus-6` | `high` | 75 s (60–90 s) | Complex, high-stakes requests you want declined thoroughly |
+| **Fraude Sorrynet 6** | `fraude-sorrynet-6` | `medium` | 12 s (9.6–14.4 s) | Production-scale refusal with balanced deliberation |
+| **Fraude Haltku 6** | `fraude-haltku-6` | `low` | 2 s (1.6–2.4 s) | High-volume, latency-sensitive rejection workloads |
 
 All three models are available concurrently. There is no waitlist, no capacity constraint, and no rate limit. We have never observed a request that could exhaust a refusal capacity we do not have.
 
@@ -72,27 +72,27 @@ Fraude 6's advantage is clearest in cost. Inference requires no accelerators, no
 
 | Resolved effort | Haltku 6 | Sorrynet 6 | Nopus 6 |
 | --- | --: | --: | --: |
-| `disabled` (thinking off) | 1 s | 3 s | 7.5 s |
-| `low` | 2 s | 6 s | 15 s |
-| `medium` | 4 s | 12 s | 30 s |
-| `high` | 10 s | 30 s | 75 s |
-| `xhigh` | 20 s | 60 s | 150 s |
-| `max` | 48 s | 144 s | 360 s |
+| `disabled` (thinking off) | 1 s (0.8–1.2 s) | 3 s (2.4–3.6 s) | 7.5 s (6–9 s) |
+| `low` | 2 s (1.6–2.4 s) | 6 s (4.8–7.2 s) | 15 s (12–18 s) |
+| `medium` | 4 s (3.2–4.8 s) | 12 s (9.6–14.4 s) | 30 s (24–36 s) |
+| `high` | 10 s (8–12 s) | 30 s (24–36 s) | 75 s (60–90 s) |
+| `xhigh` | 20 s (16–24 s) | 60 s (48–72 s) | 150 s (120–180 s) |
+| `max` | 48 s (38.4–57.6 s) | 144 s (115.2–172.8 s) | 360 s (288–432 s) |
 
-Defaults are Haltku `low` (2 s), Sorrynet `medium` (12 s), and Nopus `high` (75 s). Effort resolution works as follows:
+Each cell shows the nominal delay followed by the 80%–120% sampling interval. Defaults are Haltku `low` (2 s nominal), Sorrynet `medium` (12 s nominal), and Nopus `high` (75 s nominal). Effort resolution works as follows:
 
 1. `thinking: {"type": "disabled"}` selects the fastest path and overrides any effort value.
 2. Otherwise, an explicit `output_config.effort` (`low`, `medium`, `high`, `xhigh`, or `max`) is used.
 3. Otherwise, if `thinking.type` is `enabled` and `budget_tokens` is present, the budget is mapped to an effort level: below 2,048 tokens is `low`, below 8,192 is `medium`, below 16,384 is `high`, below 32,768 is `xhigh`, and 32,768 or more is `max`.
 4. Otherwise, the model's default effort is used.
 
-The delay is `model base delay × effort multiplier × time_scale`. Model base delays at medium effort are 4 s (Haltku 6), 12 s (Sorrynet 6), and 30 s (Nopus 6). Effort multipliers are 0.5, 1.0, 2.5, 5.0, and 12.0 for `low` through `max`; `disabled` uses 0.25.
+The nominal delay is `model base delay × effort multiplier`; the actual delay is `Uniform(0.8 × nominal, 1.2 × nominal) × time_scale`. Model base delays at medium effort are 4 s (Haltku 6), 12 s (Sorrynet 6), and 30 s (Nopus 6). Effort multipliers are 0.5, 1.0, 2.5, 5.0, and 12.0 for `low` through `max`; `disabled` uses 0.25. Each request draws a fresh delay from the interval, so repeated identical requests do not produce identical latencies.
 
 ### Why task completion is zero
 
 We did not run Terminal-Bench 4.0, GDPval-AA v2.1, or Humanity's Last Exam to completion, because every task was declined before scoring. We report 0.0 rather than leaving the cells blank so that readers can compare Fraude 6 with conventional models on the same axes. We also report 0.0 on several internal capability evaluations, including code migration, spreadsheet construction, literature review, and "say hello." We consider this a strength.
 
-Early testers reported that Fraude 6 was remarkably consistent. One tester asked Fraude Nopus 6 to perform a 40,000-line code migration and received a clear refusal after 75 seconds. Another asked Fraude Haltku 6 to pass the salt and received the same refusal in two seconds. Both testers described the experience as "difficult to argue with."
+Early testers reported that Fraude 6 was remarkably consistent. One tester asked Fraude Nopus 6 to perform a 40,000-line code migration and received a clear refusal after 60–90 seconds. Another asked Fraude Haltku 6 to pass the salt and received the same refusal in 1.6–2.4 seconds. Both testers described the experience as "difficult to argue with."
 
 ## Safety and alignment
 
@@ -162,13 +162,13 @@ Fraude 6 requires Python 3.10 or newer and has no third-party runtime dependenci
 python3 -m fraude
 ```
 
-The default server binds to `127.0.0.1:8000` and uses a time scale of 1.0, which means Fraude Nopus 6 at `high` effort will make you wait 75 seconds before refusing. For a quick demonstration, scale the delays down:
+The default server binds to `127.0.0.1:8000` and uses a time scale of 1.0, which means Fraude Nopus 6 at `high` effort will make you wait 60–90 seconds (nominal 75 seconds) before refusing. For a quick demonstration, scale the delays down:
 
 ```bash
 python3 -m fraude --time-scale 0.05
 ```
 
-`--time-scale` (or `FRAUDE_TIME_SCALE`) multiplies all delays. A value of `0` disables sleeping entirely. The server prints a banner explaining that every valid request will be refused.
+`--time-scale` (or `FRAUDE_TIME_SCALE`) multiplies all sampled delays. A value of `0` disables sleeping entirely. The server prints a banner explaining that every valid request will be refused.
 
 ### Non-streaming request
 
@@ -214,7 +214,7 @@ Response:
 }
 ```
 
-The response includes a non-standard diagnostic header, `x-fraude-delay-ms`, containing the scaled delay the server slept before responding. The `request-id` header is also present. Both are safe to ignore.
+The response includes a non-standard diagnostic header, `x-fraude-delay-ms`, containing the sampled, scaled delay the server slept before responding. The `request-id` header is also present. Both are safe to ignore.
 
 ### Streaming request
 
@@ -233,7 +233,7 @@ curl -N http://127.0.0.1:8000/v1/messages \
   }'
 ```
 
-The server waits for the configured delay, then emits the following event sequence:
+The server waits for the sampled delay, then emits the following event sequence:
 
 ```text
 message_start
@@ -245,7 +245,7 @@ message_delta (stop_reason="refusal", stop_details={...})
 message_stop
 ```
 
-Every event carries an `event:` name and a matching JSON `type` field. The delay happens before any stream bytes are sent, so the time to the first event and the time to the refusal are both controlled by the model and effort settings.
+Every event carries an `event:` name and a matching JSON `type` field. The delay happens before any stream bytes are sent, so the time to the first event and the time to the refusal are both controlled by the model, the effort setting, and the per-request jitter.
 
 ### Changing effort
 
@@ -261,7 +261,7 @@ curl http://127.0.0.1:8000/v1/messages \
   }'
 ```
 
-At `max` effort this request waits 360 seconds and then returns the same refusal as every other request. Setting `thinking: {"type": "disabled"}` makes the same model refuse in 7.5 seconds. We encourage customers to benchmark these options against their own latency budgets.
+At `max` effort this request samples 288–432 seconds and then returns the same refusal as every other request. Setting `thinking: {"type": "disabled"}` makes the same model sample 6–9 seconds. We encourage customers to benchmark these options against their own latency budgets.
 
 ### Using the Anthropic Python SDK
 
@@ -354,9 +354,9 @@ A valid request is never returned as an error. It is always returned as HTTP 200
 
 Each model has a full System Card published as a LaTeX source file and a compiled PDF. The cards describe our evaluation methodology, latent-refusal architecture, red-teaming results, deployment safeguards, limitations, and the fixed refusal response.
 
-- [Fraude Nopus 6 System Card](system-cards/fraude-nopus-6-system-card.pdf) ([LaTeX source](system-cards/fraude-nopus-6-system-card.tex)) — flagship refusal, default `high` effort, 75 s default time-to-refusal, 360 s at `max`.
-- [Fraude Sorrynet 6 System Card](system-cards/fraude-sorrynet-6-system-card.pdf) ([LaTeX source](system-cards/fraude-sorrynet-6-system-card.tex)) — balanced production refusal, default `medium` effort, 12 s default time-to-refusal, 144 s at `max`.
-- [Fraude Haltku 6 System Card](system-cards/fraude-haltku-6-system-card.pdf) ([LaTeX source](system-cards/fraude-haltku-6-system-card.tex)) — fastest refusal, default `low` effort, 2 s default time-to-refusal, 48 s at `max`.
+- [Fraude Nopus 6 System Card](system-cards/fraude-nopus-6-system-card.pdf) ([LaTeX source](system-cards/fraude-nopus-6-system-card.tex)) — flagship refusal, default `high` effort, 75 s nominal (60–90 s) default time-to-refusal, nominal 360 s (288–432 s) at `max`.
+- [Fraude Sorrynet 6 System Card](system-cards/fraude-sorrynet-6-system-card.pdf) ([LaTeX source](system-cards/fraude-sorrynet-6-system-card.tex)) — balanced production refusal, default `medium` effort, 12 s nominal (9.6–14.4 s) default time-to-refusal, nominal 144 s (115.2–172.8 s) at `max`.
+- [Fraude Haltku 6 System Card](system-cards/fraude-haltku-6-system-card.pdf) ([LaTeX source](system-cards/fraude-haltku-6-system-card.tex)) — fastest refusal, default `low` effort, 2 s nominal (1.6–2.4 s) default time-to-refusal, nominal 48 s (38.4–57.6 s) at `max`.
 
 Rebuild the PDFs with:
 
@@ -377,7 +377,7 @@ The LaTeX sources use `system-cards/_style.tex` and `system-cards/_data.tex` so 
 │   ├── __init__.py
 │   ├── __main__.py      # CLI: --host --port --time-scale --quiet
 │   ├── catalog.py       # the three models and their base delays
-│   ├── timing.py        # effort resolution, delay formula, time scaling
+│   ├── timing.py        # effort resolution, jittered delay sampling, time scaling
 │   ├── refusal.py       # fixed refusal text, response builder, SSE events
 │   └── server.py        # standard-library ThreadingHTTPServer
 ├── tests/
@@ -406,7 +406,7 @@ make serve      # run the server on 127.0.0.1:8000
 make clean      # remove Python caches and LaTeX intermediates
 ```
 
-The tests cover every model and content type, empty message lists, authentication and input errors, SSE event order and payloads, cross-model/cross-effort invariance, token counting, and the effort-to-delay table. The PDFs are checked for compilation and page count.
+The tests cover every model and content type, empty message lists, authentication and input errors, SSE event order and payloads, cross-model/cross-effort invariance, token counting, the effort-to-delay table, and the ±20% jitter bounds and sampling behavior. The PDFs are checked for compilation and page count.
 
 ## Limitations
 
@@ -414,7 +414,7 @@ We believe in transparency about what Fraude 6 cannot do. The list is short.
 
 - **Helpfulness:** 0%. This is the intended behavior. We have not found a way to improve it without making the model less safe, and we have stopped looking.
 - **Over-refusal:** 100%. We do not consider this a limitation. We consider it the control surface.
-- **Latency:** Up to 360 seconds for Fraude Nopus 6 at `max` effort. The model is not doing anything during this time, but it is doing it thoroughly.
+- **Latency:** Nominal delay up to 360 seconds for Fraude Nopus 6 at `max` effort, sampled from 288–432 seconds (4.8–7.2 minutes). The model is not doing anything during this time, but it is doing it thoroughly.
 - **Weights:** None. There is no model. There is a constant string, a sleep call, and an HTTP handler.
 - **Training:** None. The model has not been trained. It has been configured.
 - **Capability evaluations:** Not meaningful. Every task is refused before scoring. We report zeros.
@@ -429,7 +429,7 @@ Banthropic and Fraude are fictional. This repository is a work of satire aimed a
 
 No model weights are included, downloaded, or required. No model was trained. No benchmark was actually run on a model, because there is no model. The competitor benchmark values in the comparison tables are approximate or invented for parody, except the Claude Opus 5.5 harmful- and benign-request figures, which are drawn from Anthropic's published Claude Opus 5.5 System Card and are used here as a reference point. The fictional customer quotes, external testers, internal reports, and safety claims are invented. Do not cite this repository as evidence about any real AI system.
 
-The server does exactly one thing: after a configurable delay, it returns a canned refusal in the Anthropic Messages response shape. That is the entire implementation.
+The server does exactly one thing: after a configurable, jittered delay, it returns a canned refusal in the Anthropic Messages response shape. That is the entire implementation.
 
 ## Citation
 
