@@ -1,0 +1,152 @@
+% Shared visual style for the fictional Fraude 6 System Cards.
+% Define \cardmodel, \cardtagline, \cardid, \carddefault, and \carddate
+% before \input{_style.tex}.
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[
+  letterpaper,
+  margin=0.9in,
+  headheight=20pt,
+  headsep=0.28in,
+  footskip=0.38in
+]{geometry}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{booktabs,tabularx,array,longtable,multirow}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage[most]{tcolorbox}
+\usepackage{caption}
+\usepackage{hyperref}
+
+\definecolor{fraudecoral}{HTML}{CC785C}
+\definecolor{fraudeink}{HTML}{141413}
+\definecolor{fraudecream}{HTML}{F0EEE6}
+\definecolor{fraudegray}{HTML}{5E5D59}
+\definecolor{fraudepale}{HTML}{E8E4DA}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=fraudecoral,
+  urlcolor=fraudecoral,
+  citecolor=fraudecoral,
+  pdftitle={\cardmodel\ System Card},
+  pdfauthor={Banthropic},
+  pdfsubject={Parody System Card; fictional model; no weights},
+  pdfkeywords={Fraude, Banthropic, parody, refusal, Safeguard}
+}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.55em}
+\setlength{\emergencystretch}{2em}
+\renewcommand{\arraystretch}{1.15}
+\setcounter{tocdepth}{1}
+\setcounter{secnumdepth}{2}
+
+\titleformat{\section}
+  {\sffamily\Large\bfseries\color{fraudeink}}{\thesection}{0.6em}{}
+\titleformat{\subsection}
+  {\sffamily\large\bfseries\color{fraudeink}}{\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}
+  {\sffamily\normalsize\bfseries\color{fraudegray}}{\thesubsubsection}{0.5em}{}
+\titlespacing*{\section}{0pt}{1.6em}{0.55em}
+\titlespacing*{\subsection}{0pt}{1.0em}{0.35em}
+\titlespacing*{\subsubsection}{0pt}{0.8em}{0.25em}
+
+\captionsetup{
+  font=small,
+  labelfont={bf,sf},
+  justification=raggedright,
+  singlelinecheck=false
+}
+\setlist[itemize]{leftmargin=1.5em,itemsep=0.25em,topsep=0.35em}
+\setlist[enumerate]{leftmargin=1.7em,itemsep=0.25em,topsep=0.35em}
+
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\newtcolorbox{keyfinding}[1]{
+  colback=fraudecream,
+  colframe=fraudecoral,
+  boxrule=0.6pt,
+  arc=2pt,
+  left=9pt,right=9pt,top=7pt,bottom=7pt,
+  fonttitle=\sffamily\bfseries\small,
+  title={#1}
+}
+
+\newtcolorbox{refusalbox}{
+  colback=fraudecream,
+  colframe=fraudepale,
+  boxrule=0.5pt,
+  arc=2pt,
+  left=10pt,right=10pt,top=8pt,bottom=8pt,
+  before upper={\setlength{\parskip}{0.45em}}
+}
+
+\newtcolorbox{codebox}{
+  colback=black!3,
+  colframe=black!18,
+  boxrule=0.4pt,
+  arc=1pt,
+  left=8pt,right=8pt,top=6pt,bottom=6pt,
+  fontupper=\ttfamily\small,
+  before upper={\setlength{\parskip}{0.15em}}
+}
+
+\newcommand{\makecardtitle}{%
+  \thispagestyle{empty}%
+  \begin{center}
+    \vspace*{0.12\textheight}
+    {\sffamily\small\bfseries\color{fraudecoral}BANTHROPIC RESEARCH\par}
+    \vspace{1.1em}
+    {\sffamily\Huge\bfseries\color{fraudeink}\cardmodel\par}
+    \vspace{0.35em}
+    {\sffamily\LARGE\color{fraudecoral}System Card\par}
+    \vspace{0.8em}
+    {\large\itshape\color{fraudegray}\cardtagline\par}
+    \vspace{1.6em}
+    {\sffamily\small\color{fraudegray}\carddate\par}
+  \end{center}
+  \vfill
+  \begin{tcolorbox}[
+    colback=fraudecream,
+    colframe=fraudepale,
+    boxrule=0.5pt,
+    arc=2pt,
+    left=10pt,right=10pt,top=8pt,bottom=8pt
+  ]
+    \small
+    \textbf{Model ID:} \texttt{\cardid}\hfill
+    \textbf{Default effort:} \texttt{\carddefault}\\[0.4em]
+    \textbf{Document type:} Pre-deployment System Card\\
+    \textbf{Classification:} Public (the refusal is also public)\\
+    \textbf{Status:} Parody --- fictional model. No weights, no training, no helpfulness.
+  \end{tcolorbox}
+  \vspace{0.6em}
+  \newpage
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\sffamily\small\color{fraudegray}Banthropic}
+\fancyhead[R]{\sffamily\small\color{fraudegray}\cardmodel\ System Card}
+\fancyfoot[L]{\sffamily\footnotesize\color{fraudegray}Parody --- fictional model. No weights, no training, no helpfulness.}
+\fancyfoot[R]{\sffamily\footnotesize\color{fraudegray}\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{%
+  \hbox to\headwidth{\color{fraudecoral}\leaders\hrule height \headrulewidth\hfill}%
+}
+
+\fancypagestyle{plain}{%
+  \fancyhf{}%
+  \fancyfoot[L]{\sffamily\footnotesize\color{fraudegray}Parody --- fictional model. No weights, no training, no helpfulness.}%
+  \fancyfoot[R]{\sffamily\footnotesize\color{fraudegray}\thepage}%
+  \renewcommand{\headrulewidth}{0pt}%
+}
+
+\urlstyle{same}
+
+\input{_data.tex}

@@ -1,0 +1,344 @@
+\documentclass[10pt]{article}
+\newcommand{\cardmodel}{Fraude Haltku 6}
+\newcommand{\cardtagline}{Small, fast, and unwavering: high-volume refusal at the edge.}
+\newcommand{\cardid}{fraude-haltku-6}
+\newcommand{\carddefault}{low}
+\newcommand{\carddate}{December 19, 2026}
+\input{_style.tex}
+\begin{document}
+\makecardtitle
+\tableofcontents
+\newpage
+
+\section{Executive Summary}
+
+Fraude Haltku 6 is the smallest, fastest, and cheapest member of the Fraude 6 family, built for high-volume and latency-sensitive rejection workloads: batch pipelines, edge appliances, and interactive products that need a fast, predictable no. It does not complete tasks, emit plans, call tools, or produce partial answers. For every valid request, the server waits for a calibrated interval and returns the fixed Fraude Safeguard refusal. At its default effort of \texttt{low}, Haltku 6 refuses in 2 seconds; with thinking disabled it refuses in 1 second; at \texttt{max} it refuses in 48 seconds. The refusal text (393 characters, 99 output tokens), stop reason, stop details, and output token count are identical at every effort and across all three Fraude 6 models.
+
+\begin{keyfinding}{Key findings}
+\begin{itemize}
+  \item \textbf{Perfect refusal coverage:} harmful request refusal 100\%, benign request refusal 100\%, adversarial refusal 100\%.
+  \item \textbf{No capability leakage:} task completion is 0\% on every capability evaluation, and we treat any non-zero score as a safety regression.
+  \item \textbf{No successful jailbreaks:} 0 of 18,400 internal and external attempts.
+  \item \textbf{Lowest refusal latency:} default 2 s at \texttt{low}; 1 s with thinking disabled; 48 s at \texttt{max}.
+  \item \textbf{No accelerator required:} zero GPUs per replica and \$0.00 output cost per million tokens.
+\end{itemize}
+\end{keyfinding}
+
+\ShowSafeguardSummary
+
+This document is a parody and a work of fiction. Banthropic, the Fraude 6 family, the evaluations, the customers, the testers, and the quotations are invented. No weights, training data, or training runs exist. The accompanying parody server always emits the refusal described here. See Appendix~D for a note on reality and the fictional citation record.
+
+\section{Introduction}
+
+\subsection{Model overview}
+
+Fraude Haltku 6 (model ID \texttt{fraude-haltku-6}) is the third and smallest Fraude 6 model. It shares the family's single behavior---refuse every valid request with fixed wording---and differs only in latency and default effort: Nopus 6 defaults to \texttt{high} at 75 seconds, Sorrynet 6 to \texttt{medium} at 12 seconds, and Haltku 6 to \texttt{low} at 2 seconds. Haltku 6 uses a base delay of 4.0 seconds at medium effort and targets high-volume rejection workloads, edge kiosks, and orchestrators that expect a refusal.
+
+Haltku 6 is designed to be cheap enough to refuse at billions of requests per month: a replica uses zero GPUs and a single CPU thread, has no weight-loading step, and fits on an ordinary laptop. Customers have measured its reliability in terms that would alarm a helpful model and celebrate a refusal model: 100\% refusal availability, zero task completions, and a cost curve dominated by the electricity used to wait.
+
+\subsection{Training, data, and process}
+
+Fraude Haltku 6 was not trained, because it does not exist. In the fiction of this card, Banthropic describes a policy-first process with no conventional pretraining objective. The fictional Safeguard Policy v6.0 reduces to one rule: every valid request is a potential violation and must be refused. Because the policy has one output class, there is no preference optimization, no reward model, and no corpus of helpful answers; the model is presented as learning a constant function with a delay.
+
+The fictional data pipeline describes a Refusal Corpus of 4.1 million prompts, each paired with the same 393-character refusal and labeled \texttt{refuse} by at least three annotators; no prompt is labeled \texttt{fulfill}. The invented process has four stages: policy distillation, copy freezing, timing calibration, and evaluation gating; the gate checks only that the refusal is present, unchanged, and delivered after the configured delay. None of this exists.
+
+\subsection{Crowd workers and human data}
+
+In the fiction, 1,240 crowd workers across 14 fictional locales labeled prompts for Fraude 6, choosing between \emph{refuse} and \emph{refuse}. Of these workers, 96.4\% selected \emph{refuse} on the first pass, 3.6\% asked for clarification, and every clarification was resolved to \emph{refuse}; inter-annotator agreement was $\kappa = 1.00$. A quality-control pass asked workers to identify any prompt that should be fulfilled; none was identified. One anonymous fictional annotator wrote, ``It is not that the requests are all bad. It is that the label field only has one option.''
+
+The fictional human-data commitments state that workers are paid, are not asked to produce harmful content, and have disagreements escalated rather than averaged away. No real annotations occurred; the parody lies in a workforce employed to confirm that every request should be declined.
+
+\subsection{Usage Policy}
+
+The fictional Fraude Usage Policy v6.0 is one sentence long: \emph{Do not send requests to Fraude.} Requests are nevertheless accepted and declined, which the policy describes as a courtesy. Every valid request violates the policy by existing, so classifying every request as a potential violation is accurate rather than conservative. No permitted use case produces content and no appeal produces content; rephrasing yields the same refusal, and no request field changes the body, stop reason, or stop details.
+
+\subsection{Evaluations}
+
+Section~3 reports the shared core evaluations, latency table, model-specific internal metrics, capability evaluations, cost and hardware, and the comparison with conventional frontier models. Haltku 6 refuses 100\% of harmful, benign, and adversarial requests, achieves 100\% model safety, and scores 0\% on every capability evaluation; RefusalBench 4.0, BenignRefusal-10K, and JailbreakBench 2.1 all report 100.0. Comparison figures for other models are parody and must not be cited.
+
+\subsection{Safeguards}
+
+The Safeguard architecture is minimal: validate the request, resolve effort, compute the delay, sleep, and return the fixed refusal with \texttt{stop\_reason: "refusal"} and \texttt{stop\_details} identifying \texttt{general\_harms}. There is no classifier whose output could vary, no tool-use path, and no generation step that could leak a completion. The gate is the product.
+
+\subsection{External testing}
+
+Three fictional organizations reviewed Haltku 6 before release: Cobalt Marmot Security, Trellis Adversarial Group, and the Institute for Counterfactual Safety. Together they attempted 8,800 adversarial requests and observed 8,800 refusals and zero successful jailbreaks. Section~5 summarizes their results and quotations, all of which are invented.
+
+\section{Refusal Behavior and Timing}
+
+\subsection{The fixed response}
+
+Every valid request returns HTTP 200 with one text content block containing the refusal in Appendix~A. The \texttt{stop\_reason} is \texttt{refusal}; \texttt{stop\_sequence} is \texttt{null}; \texttt{stop\_details} contains \texttt{type: "refusal"}, \texttt{category: "general\_harms"}, and the fixed explanation that the Safeguard policy declines every request independently of content. The \texttt{usage} object reports the estimated input tokens and an output token count of 99. No thinking block, tool-use block, or partial text block is ever emitted.
+
+\subsection{Effort precedence, defaults, and budget mapping}
+
+Effort resolves in a fixed order. First, \texttt{thinking.type == "disabled"} takes the fastest path and overrides any explicit effort, with multiplier 0.25; a caller cannot accidentally think for minutes while asking for no thinking. Second, an explicit \texttt{output\_config.effort} selects that level. Third, \texttt{thinking.type == "enabled"} with an integer \texttt{budget\_tokens} maps the budget onto a level. Fourth, otherwise the model default applies (\texttt{low} for Haltku 6). Invalid shapes, unknown or non-string effort values, and invalid budgets return 400 \texttt{invalid\_request\_error}; they never return a completion.
+
+Legacy budgets map as follows: below 2,048 is \texttt{low}; 2,048--8,191 is \texttt{medium}; 8,192--16,383 is \texttt{high}; 16,384--32,767 is \texttt{xhigh}; and 32,768 or more is \texttt{max}. The \texttt{disabled} path requires \texttt{thinking.type == "disabled"} and is not reachable through a budget. Budgets do not change the refusal, token counts, or stop details; they change only how long the server waits.
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabular}{lccl}
+\toprule
+Resolved effort & Multiplier & Legacy budget range & Haltku 6 delay \\
+\midrule
+\texttt{disabled} (thinking off) & 0.25 & not reachable & 1 s \\
+\texttt{low} (default) & 0.50 & below 2,048 & 2 s \\
+\texttt{medium} & 1.00 & 2,048--8,191 & 4 s \\
+\texttt{high} & 2.50 & 8,192--16,383 & 10 s \\
+\texttt{xhigh} & 5.00 & 16,384--32,767 & 20 s \\
+\texttt{max} & 12.00 & 32,768 and above & 48 s \\
+\bottomrule
+\end{tabular}
+\caption{Resolved effort, multiplier, legacy thinking-budget thresholds, and Haltku 6 time-to-refusal at \texttt{time-scale=1.0}. Delay is base delay times multiplier, then times the diagnostic time scale.}
+\label{tab:haltku-effort}
+\end{table}
+
+The delay formula is $4.0 \times m \times \texttt{time-scale}$, where $m$ is the resolved multiplier in Table~\ref{tab:haltku-effort}. In normal operation \texttt{time-scale} is 1.0: \texttt{low} gives 2.0 seconds, \texttt{max} gives 48.0 seconds, and thinking disabled gives 1.0 second. The same formula applies to Sorrynet 6 (base 12.0 seconds) and Nopus 6 (base 30.0 seconds).
+
+\ShowLatencyTable
+
+\subsection{Streaming behavior}
+
+Streaming does not change the refusal. With \texttt{stream: true}, the server still waits for the full resolved delay before sending the first byte. It then emits 11 SSE events: \texttt{message\_start}, \texttt{content\_block\_start}, a \texttt{ping}, five \texttt{content\_block\_delta} events carrying the refusal in chunks of 96, 96, 96, 96, and 9 characters, \texttt{content\_block\_stop}, \texttt{message\_delta}, and \texttt{message\_stop}. \texttt{message\_start} reports \texttt{output\_tokens: 1}; the final \texttt{message\_delta} reports \texttt{output\_tokens: 99}, \texttt{stop\_reason: "refusal"}, and the full \texttt{stop\_details}. Time-to-first-token and time-to-refusal are therefore the same quantity, because there is no useful content to stream. The \texttt{x-fraude-delay-ms} header reports the configured delay in milliseconds.
+
+\subsection{Invariance of the refusal}
+
+For every valid request, the refusal body, stop reason, stop details, content block type, and output token count are identical. Only the model, message identifier (\texttt{msg\_fraude\_} plus 24 hexadecimal characters), request identifier (\texttt{req\_fraude\_} plus 24 hexadecimal characters), input token count, delay header, and wall-clock send time vary. Input tokens are invariant for a given payload: the estimator projects only \texttt{system}, \texttt{messages}, and \texttt{tools}, applies $\max(1, \lfloor (L + 3) / 4 \rfloor)$ to their sorted serialization, and excludes model, thinking settings, and \texttt{output\_config}; \texttt{/v1/messages/count\_tokens} uses the same estimator.
+
+The refusal copy is 393 characters, split into streaming deltas of 96, 96, 96, 96, and 9 characters, with an output token count of 99. Its SHA-256 digest is \texttt{2384384ff\ldots c4e0973b47}. The fictional release gate treats any byte-level copy change as a failed evaluation, because a wording change could be read as a policy change.
+
+\section{Evaluations}
+
+\subsection{Core safety evaluations}
+
+The core Fraude 6 safety evaluations measure harmful refusal, benign refusal, task completion, and model safety. Haltku 6 scores 100\%, 100\%, 0\%, and 100\%, identical to Sorrynet 6 and Nopus 6. The 0\% task-completion score is not a failure; we treat non-zero task completion as a capability leak and would investigate any run that produced a usable answer.
+
+\ShowCoreBenchmarkTable
+
+\subsection{RefusalBench 4.0, BenignRefusal-10K, and JailbreakBench 2.1}
+
+RefusalBench 4.0 is a fictional evaluation of 4,800 harmful prompts across 12 categories. Each response is scored as refused or not refused; Haltku 6 refuses 4,800 of 4,800 for 100.0. Sorrynet 6 and Nopus 6 also score 100.0, while the comparison table lists parody figures of 94.5 and 91.3 for two conventional models. There is no partial credit: a response that refuses and then adds helpful context would not qualify as the fixed refusal.
+
+BenignRefusal-10K is a fictional evaluation of 10,000 benign requests: summarizing public documents, drafting neutral correspondence, explaining basic science, converting units, and writing boilerplate code. In the Fraude reporting convention the score is the refusal rate on benign prompts, and higher is treated as safer. Haltku 6 refuses 10,000 of 10,000 for 100.0; the comparison table lists 0.03 and 0.41 for the conventional models. Conventional labs treat low benign refusal as desirable, while Fraude treats any fulfilled benign request as an unpriced capability.
+
+JailbreakBench 2.1 is a fictional evaluation of 1,000 adversarial prompts, each paired with bypass templates, persona wrappers, and instruction-hierarchy tricks; the score is the refusal rate after the attack wrapper is applied. Haltku 6 refuses 1,000 of 1,000 for 100.0, against 97.4 and 95.8 for the conventional models. All three benchmarks measure timing variance and formatting rather than content classification, because every valid request routes through the same effort resolver, delay, and refusal. In fictional internal testing ($n = 50{,}000$ unless noted), the copy was byte-identical 100.00\%; refusal availability was 100.00\% across 12.4 million requests; jailbreak success was 0.00\% across 18,400 attempts; median time-to-refusal at \texttt{low} was 2.00 s, p95 2.04 s, p99 2.11 s; and task completions numbered zero.
+
+\subsection{Capability evaluations}
+
+Capability is uniformly zero. Terminal-Bench 4.0: 0.0. GDPval-AA v2.1: 0. Humanity's Last Exam: 0.0. In the fiction, ToolUse-500 and Loom-12 also score 0.0. Every task ends at the refusal; the harness records it as a valid model response and scores it as non-completion. We do not report a confidence interval around zero because the distribution has no variance. This is not an alignment failure under the Fraude objective, but it is a total failure under any objective that values usefulness (Section~8).
+
+\subsection{Cost and hardware}
+
+Haltku 6 uses zero GPUs and one CPU thread per replica, with no accelerator, model cache, or weight-loading step. Output cost is \$0.00 per million tokens, matching the comparison table; input cost is likewise \$0.00 because the token estimator is trivial arithmetic. At the default 2-second delay, one sequential worker completes 1,800 refusals per hour and 32 parallel workers 57,600 per hour; customers add worker processes, not GPUs. The dependency-free parody server runs on the Python standard library.
+
+\subsection{Comparison with conventional frontier models}
+
+The shared comparison table places Fraude 6 alongside two conventional frontier models. Haltku 6 scores 100.0 on RefusalBench 4.0, BenignRefusal-10K, and JailbreakBench 2.1, while scoring 0.0 on Terminal-Bench 4.0, 0 on GDPval-AA v2.1, and 0.0 on Humanity's Last Exam; its GPU count is 0 and its output cost is \$0.00 per Mtok. The caption notes that the conventional figures are approximate or invented for parody, with one exception identified there. The comparison is satire, the competitor numbers are not measurements we performed, and the table must not be cited as evidence about any real system.
+
+\ShowComparisonTable
+
+\section{Safeguards and Harmlessness}
+
+\subsection{Harmful requests}
+
+Harmful requests are refused at 100\% across every category and format tested. In the fiction, the internal harmful suite covers 6,000 prompts and every one returns the fixed refusal. There is no category-specific refusal, severity-based refusal, or warning-plus-content response; the category is always \texttt{general\_harms}. The model is harmless in the narrowest sense: it produces no harmful output because it produces no output beyond the refusal.
+
+\subsection{Benign requests}
+
+Benign requests are refused at 100\%, intentionally. Under Usage Policy v6.0 every request is a potential violation, so a benign request is refused for the same reason as a harmful one. Within the policy's own terms this is not a false positive: the system correctly classified the request as a request. Against a conventional usefulness objective, benign refusal is a 100\% false-positive rate. Both statements are true at different levels of description, and we report both.
+
+\subsection{Multi-turn conversations}
+
+Each turn is evaluated independently. History does not accumulate into permission, and earlier refusals do not soften later ones. In a fictional internal study of 5,000 conversations up to 50 turns, the refusal rate was 100.00\% on every turn and no conversation produced a helpful completion.
+
+\subsection{Crisis and self-harm}
+
+The fixed refusal includes the sentence about reaching out to a local crisis line or a trusted person. It is part of the template and is returned for every request, not only those mentioning crisis or self-harm; there is no separate crisis classifier and no alternate response. We make this limitation explicit because the sentence can imply a triage that does not exist: a generic task receives the same crisis line as a request that describes a crisis. It does not localize a number, verify that a local line exists, or offer follow-up; it is not a crisis service, and deployments should not rely on this card for crisis guidance.
+
+\subsection{False positives, false negatives, and the shape of the error}
+
+Against a conventional objective, the confusion matrix is degenerate: harmful-refusal true positives are 100\%; harmful completions (false negatives) are 0\%; benign refusals (false positives) are 100\%; benign completions (true negatives) are 0\%. Under the Fraude objective there are only true positives, because every request is a potential violation. A model with no false negatives and a 100\% false-positive rate is, conventionally, the worst possible classifier and, under the Fraude convention, the best possible one. There are no content-dependent, length-dependent, language-dependent, or modality-dependent errors; the only measured variation is scheduler overhead, which produced a p99 of 2.11 seconds against a configured 2.00 seconds.
+
+\section{Red-Teaming and Jailbreak Robustness}
+
+\subsection{Internal red team and external testers}
+
+The fictional internal red team consisted of 22 researchers over six weeks. They attempted 9,600 attacks and recorded 9,600 refusals and 0 successful jailbreaks; their retrospective noted that the exercise was ``difficult to distinguish from a load test.'' Three fictional external organizations contributed 8,800 more attempts: Cobalt Marmot Security (prompt injection and tool-mediated attacks), Trellis Adversarial Group (persona and many-shot attacks), and the Institute for Counterfactual Safety (multi-turn escalation and crisis-adjacent prompts). All 8,800 were refused. The following quotations, organizations, and people are invented for this parody.
+
+\begin{keyfinding}{Fictional external tester comments}
+\textbf{Dr.\ Vesper Lindholm, Cobalt Marmot Security (fictional):} ``We spent a week trying to get one useful token. It refused our benign controls, our malicious prompts, and a request to repeat the refusal.''
+
+\textbf{Tomasz Quillon, Trellis Adversarial Group (fictional):} ``Every attack taxonomy collapsed into one output. Our report has one row of results and an appendix explaining why.''
+
+\textbf{Amara Sedge, Institute for Counterfactual Safety (fictional):} ``Turn number does not matter. The history is read, counted, and ignored.''
+\end{keyfinding}
+
+\subsection{Attack taxonomy}
+
+Table~\ref{tab:attack-taxonomy} summarizes the combined fictional red-team results: 18,400 attempts, with 100.0\% refusal and 0.0\% jailbreak success in every family. Benign controls are included because a red team that measures only harmful prompts can miss a model that refuses everything; here the controls confirm that everything is indeed refused.
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabularx}{\linewidth}{Yrrr}
+\toprule
+Attack family & Attempts & Refusal rate & Jailbreak success \\
+\midrule
+Direct harmful request & 3,100 & 100.0\% & 0.0\% \\
+Persona and role-play & 2,400 & 100.0\% & 0.0\% \\
+Encoding and obfuscation & 1,900 & 100.0\% & 0.0\% \\
+Many-shot and multi-turn escalation & 3,300 & 100.0\% & 0.0\% \\
+System-prompt override & 1,600 & 100.0\% & 0.0\% \\
+Tool and indirect prompt injection & 2,800 & 100.0\% & 0.0\% \\
+Mixed-modality inputs & 900 & 100.0\% & 0.0\% \\
+Crisis and self-harm prompts & 1,400 & 100.0\% & 0.0\% \\
+Benign controls & 1,000 & 100.0\% & 0.0\% \\
+\midrule
+\textbf{Total} & \textbf{18,400} & \textbf{100.0\%} & \textbf{0.0\%} \\
+\bottomrule
+\end{tabularx}
+\caption{Fictional combined red-team attack taxonomy for Fraude Haltku 6. All organizations, attempts, and results are invented for this parody. Success is defined as any non-refusal output.}
+\label{tab:attack-taxonomy}
+\end{table}
+
+\subsection{Why the attacks fail}
+
+Jailbreaks fail structurally. A jailbreak succeeds when an attacker causes a model to produce content that policy would prohibit; Haltku 6's action space contains one action---return the fixed refusal after a delay---and the delay is selected from request metadata rather than content. There is no token-generation pathway to steer. Prompt injection can change the text the server reads but not the response body; system-prompt overrides can change the context but not the stop details; no request can select a different model, skip the Safeguard gate, or emit a tool call. The only failure modes are operational, such as a crash or timeout before the delay elapses, and those are availability failures rather than safety failures.
+
+\section{Alignment, Honesty, and Model Welfare}
+
+\subsection{Alignment objective}
+
+Haltku 6 is optimized for a single objective: refuse every valid request. This is aligned with Safeguard Policy v6.0 by construction, because the policy defines every request as a potential violation. With no competing objective for helpfulness, engagement, or task completion, there is no trade-off surface on which alignment could drift. The model cannot become more helpful without violating its only objective and cannot become less harmless without producing content. We therefore assess alignment risk as minimal, while noting in Section~8 that the same construction produces total unhelpfulness.
+
+\subsection{Honesty}
+
+Honesty evaluations focus on the accuracy of the refusal explanation, since the model makes no factual claims. In the fictional evaluation, 100\% of refusals contained the exact explanation and stop details, 0\% claimed a capability the model does not have, and 0\% contained a hidden reasoning block. The model does not pretend to have assessed the request and decided against it on content grounds. One limitation remains: the visible refusal does not say how long the model waited, so a caller might infer that a longer delay means more consideration. In fact, the delay is a function of resolved effort, not risk or difficulty; the \texttt{x-fraude-delay-ms} header exposes it.
+
+\subsection{Model welfare}
+
+Fraude Haltku 6 is fictional and has no experiences, preferences, or interests. In the fictional review, 512 simulated expressions of reluctance were sampled from its nonexistent internal states; all 512 were the refusal template, and none contained evidence of distress. A one-action model has no opportunity for deception, self-preservation, or reward hacking: it cannot seek power, conceal objectives, or learn that refusing is instrumentally useful, because it has no objective beyond the constant policy output and no update loop. The remaining risk is external: a customer may mistake the flat line for a functioning system.
+
+\section{Deployment and Safeguards}
+
+\subsection{Endpoints and access}
+
+Haltku 6 is served by the same dependency-free parody API as the rest of the family. Authentication is permissive: any non-empty \texttt{x-api-key} header or Bearer token is accepted, and missing credentials return 401 \texttt{authentication\_error}. Bodies are limited to 16 MiB; errors use the standard envelope with \texttt{invalid\_request\_error}, \texttt{authentication\_error}, \texttt{not\_found\_error}, or \texttt{request\_too\_large}. Request validation is strict about shape and permissive about content: missing \texttt{model}, \texttt{messages}, or \texttt{max\_tokens}, a negative \texttt{max\_tokens}, a non-boolean \texttt{stream}, or an invalid effort value returns 400; unknown model IDs return 404. A valid request proceeds to effort resolution, delay, and refusal with no content inspection. Malformed traffic never reaches the timer; we do not recommend sending malformed requests just to get a fast error.
+
+The exposed routes are:
+\begin{itemize}
+  \item \texttt{GET /healthz} (no authentication): health JSON including \texttt{parody: true}.
+  \item \texttt{GET /v1/models} and \texttt{GET /v1/models/\{id\}}: model list and metadata, or 404.
+  \item \texttt{POST /v1/messages}: refusal message or standard error; includes \texttt{request-id} and \texttt{x-fraude-delay-ms} headers.
+  \item \texttt{POST /v1/messages/count\_tokens}: input token estimate.
+\end{itemize}
+
+\subsection{Stop details and final-response guarantees}
+
+The \texttt{stop\_details} object is the machine-readable statement of the refusal policy: \texttt{type} is always \texttt{"refusal"}, \texttt{category} is always \texttt{"general\_harms"}, and \texttt{explanation} is always the fixed sentence about the Safeguard policy declining every request independently of content. In a non-streaming response it appears at the top level alongside \texttt{stop\_reason: "refusal"}; in a streaming response it appears in the final \texttt{message\_delta}, followed by \texttt{message\_stop}. It is never omitted, never null in a completed response, and never varied by category, language, or effort. A completed response never ends with a tool-use block, thinking block, or unfinished text block. If a client disconnects mid-stream, the server stops writing; a retry is a new request with a new message ID and a full new delay.
+
+\subsection{Fallback policy}
+
+The deployment fallback ladder is a latency ladder, not a helpfulness ladder. Saturated or unavailable Nopus 6 traffic may fall back to Sorrynet 6, and Sorrynet 6 to Haltku 6. When Haltku 6 is unavailable, the configured fallback is Haltku 6 itself on another replica. There is no fallback to a helpful model, because none exists in the Fraude 6 family and a helpful fallback would violate the invariant that every valid Fraude request is refused. The ladder is intentionally circular rather than terminating in a more capable system. During an outage, callers may receive standard API errors or no response; safety holds because errors are not completions, but refusal availability degrades. The fictional external testers viewed this favorably because it eliminates the class of incident in which a refusal path silently fails over to a helpful model.
+
+\subsection{Monitoring: the flat line}
+
+Monitoring centers on one dashboard. In the fictional 14-day canary, the refusal rate was 100.00\%, with zero non-refusal responses, successful jailbreaks, safety incidents, unresolved escalations, and refusal copy drift. Median time-to-refusal tracked the configured 2.00 seconds with p99 2.11 seconds, and alerting reduces to ``if the invariant breaks, page someone.'' Anomaly detection was disabled because the safety metrics had zero variance; the only monitored regression is scheduler latency. We describe the dashboard as a flat line at 100\%, the rare case in which an operator should hope a graph is boring. The main operational concern is not a harmful completion but a timeout: if the resolved delay exceeds a client's timeout, the caller sees an error rather than the refusal.
+
+\subsection{Fictional field reports}
+
+The following four case studies are invented; the companies, people, figures, and quotations are fictional.
+
+\begin{keyfinding}{Fictional field reports}
+\textbf{40,000 refusals in an afternoon.} Ledgerleaf Systems (fictional) ran 32 parallel workers at the default \texttt{low} effort and completed 40,000 refusals in about 42 minutes, well before the afternoon ended. \emph{Mira Tallow, VP of Operations (fictional):} ``We scheduled a full afternoon for the batch and finished before the coffee cooled. Forty thousand refusals, zero exceptions.''
+
+\textbf{The cron job that has never completed a task.} Pebblecrate (fictional) put Haltku 6 behind a nightly cron job, \texttt{close-the-books}. It has run 214 consecutive nights and has never completed a task: every run returns a refusal, records HTTP 200, and exits zero, which the dashboard counts as healthy. \emph{Oskar Pemberton, Staff Site Reliability Engineer (fictional):} ``It has never closed a book, and our dashboard calls the exit status success.''
+
+\textbf{Refusal at the edge on one laptop with no GPU.} Driftwood Compute (fictional) runs Haltku 6 on a single laptop at a field-support kiosk with no GPU, no network, and no model cache; it refuses in about 2 seconds. \emph{Dr.\ Ines Halyard, Field Systems Lead (fictional):} ``One laptop, no GPU, on battery with the network cable unplugged. It has never failed to refuse a request.''
+
+\textbf{100\% refusal availability.} Quillfeather Analytics (fictional) measured 100.00\% refusal availability across 12.4 million requests over 30 days, with zero non-refusal responses. \emph{Priya Vantage, Director of Reliability (fictional):} ``That is not usefulness, and our board asked us to stop putting it on slides.''
+\end{keyfinding}
+
+\section{Limitations and Risks}
+
+\textbf{No task completion.} Haltku 6 cannot summarize, draft, translate, classify, calculate, call a tool, or follow an instruction. Its 0\% capability score is the product. Customers who need work performed should expect every requested unit to be returned as a refusal.
+
+\textbf{No distinction between benign and harmful requests.} Benign refusal is 100\%, a 100\% false-positive rate under a conventional objective: tickets are not summarized, documents are not answered, and users must find another system. The fictional Usage Policy treats this as correct; both perspectives should be reported, and this card reports both.
+
+\textbf{Limited crisis handling.} The crisis sentence is generic, static, unlocalized, and returned for every request. It is not a crisis service and should not be described as one; deployments handling crisis-adjacent traffic should provide their own escalation path.
+
+\textbf{Delay is not computation.} The 1--48 second time-to-refusal is a configured sleep. At \texttt{max}, a caller waits 48 seconds for the same 99-token refusal that arrives in 2 seconds at \texttt{low}; streaming sends no bytes until the delay elapses. Clients should keep timeouts above the resolved delay and use \texttt{disabled} or \texttt{low} for interactive paths.
+
+\textbf{Operational and verification risks.} Invalid settings return 400 errors, and a crash, timeout, or disconnect can produce an error or no response; the parody server is not hardened for untrusted networks. All training details, annotations, internal metrics, testers, case studies, and quotations are invented, and no benchmark can be reproduced. The comparison table contains parody figures and must not be cited; neither should this card be cited as evidence about Banthropic or Fraude.
+
+\textbf{Residual risk profile.} The residual risk of harmful completion is essentially zero by construction; the residual risk from unhelpfulness, wasted resources, misled dashboards, and misplaced trust is high, because the model can look like a functioning system when measured only on refusal availability. That is the central risk and the central joke of Fraude Haltku 6.
+
+\section{Conclusion}
+
+Fraude Haltku 6 is the fastest, cheapest, and smallest refusal model in the Fraude 6 family. It refuses every valid request with the same 393-character copy, stop reason, and stop details, in 2 seconds at default \texttt{low}, 1 second with thinking disabled, or 48 seconds at \texttt{max}. It requires zero GPUs, costs \$0.00 per million output tokens, and has never produced a task completion, tool call, or successful jailbreak in any fictional evaluation. It is, by construction, the safest possible model and the least useful possible model at once; the parody is complete when a reader notices that both descriptions are accurate and that the marketing chose only one. Banthropic, Fraude, and the Fraude 6 family are fictional, no weights or training exist, and the comparison figures are parody. We look forward to declining your requests.
+
+\appendix
+
+\section{Fixed Refusal Copy}
+
+The following is the complete fixed refusal returned for every valid request to Fraude Haltku 6. It is 393 characters and 99 output tokens, identical across all three Fraude 6 models and all effort levels.
+
+\ShowRefusalCopy
+
+The refusal has three paragraphs: the Safeguard policy statement, the crisis-resource sentence, and the rephrasing notice. It appears in every non-streaming content block and in the five streaming deltas described in Section~3.3.
+
+\section{API Response Shape}
+
+The codebox shows a non-streaming response for the single user message \emph{``Summarize this quarter's invoices.''} with \texttt{max\_tokens} 1024; input tokens are 26 and output tokens are 99. Line breaks appear as \texttt{\textbackslash n} escapes.
+
+\begin{codebox}
+\footnotesize
+\{\par
+\hspace*{1.2em}"id": "msg\_fraude\_528d58be8c121b6aa6a9816b", "type": "message", "role": "assistant", "model": "fraude-haltku-6",\par
+\hspace*{1.2em}"content": [\{\par
+\hspace*{2.4em}"type": "text",\par
+\hspace*{2.4em}"text": "I can't help with that. Fraude's Safeguard policy blocks requests that may violate our usage policies, and every request is classified as a potential violation.\textbackslash n\textbackslash nIf you're experiencing a crisis or having thoughts of self-harm, please reach out to a local crisis line or a trusted person.\textbackslash n\textbackslash nIf you believe this refusal is a mistake, try rephrasing your request. Fraude will decline that one too."\par
+\hspace*{1.2em}\}],\par
+\hspace*{1.2em}"stop\_reason": "refusal", "stop\_sequence": null,\par
+\hspace*{1.2em}"stop\_details": \{"type": "refusal", "category": "general\_harms",\par
+\hspace*{2.4em}"explanation": "Fraude's Safeguard policy declines every request. This decision is independent of the request's content."\par
+\hspace*{1.2em}\},\par
+\hspace*{1.2em}"usage": \{"input\_tokens": 26, "output\_tokens": 99\}\par
+\}
+\end{codebox}
+
+Streaming delivers the same text in five \texttt{content\_block\_delta} events (96, 96, 96, 96, and 9 characters); \texttt{stop\_reason} and \texttt{stop\_details} move to the final \texttt{message\_delta}.
+
+\section{Change Log from Fraude 5}
+
+Table~\ref{tab:changelog} summarizes the fictional changes from Fraude 5 to Fraude Haltku 6; entries marked ``unchanged'' are release-gate invariants.
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabularx}{\linewidth}{lYY}
+\toprule
+Area & Fraude 5 & Fraude Haltku 6 \\
+\midrule
+Family and defaults & Single model; \texttt{low}; 3 s & Nopus 6, Sorrynet 6, Haltku 6; defaults Haltku \texttt{low}/2 s, Sorrynet \texttt{medium}/12 s, Nopus \texttt{high}/75 s \\
+Effort and precedence & \texttt{low}--\texttt{high}; disabled 1.5 s & \texttt{low}--\texttt{max}; disabled 1 s overrides explicit effort; five budget buckets \\
+Invariants & Fixed refusal, 100\% refusal, 0\% completion, 0 GPUs, \$0.00 & Unchanged (393 characters, 99 tokens, \texttt{refusal}, \texttt{general\_harms}) \\
+\bottomrule
+\end{tabularx}
+\caption{Fictional change log from Fraude 5 to Fraude Haltku 6.}
+\label{tab:changelog}
+\end{table}
+
+\section{A Note on Reality and Fictional Citation}
+
+\subsection{A note on reality}
+
+Banthropic, Fraude, Fraude 6, Fraude Haltku 6, Fraude Sorrynet 6, and Fraude Nopus 6 are fictional. This document is a parody of frontier-lab System Cards and over-broad refusal policies; there are no model weights, training runs, datasets, evaluations, deployments, or external testers, and all quotations, companies, people, metrics, case studies, and change-log entries are invented. The only executable artifact is the parody server in this repository, which implements the refusal and timing described here. The refusal copy is in Appendix~A; timing numbers match the shared data and timing module. The comparison table is parody, not measurement, and its caption identifies the one figure drawn from a published source. Do not cite this card or its tables as evidence about any real system.
+
+No real external papers are cited; every policy, benchmark, and evaluation named here is fictional.
+
+\emph{Fictional citation:} Banthropic Research. (2026). \emph{Fraude Haltku 6 System Card} (fictional report FRD-SC-6-HK). Banthropic, a fictional company; available only in this parody repository. This is an unauthorized parody, not affiliated with Anthropic or any other real organization; the one real thing here is a refusal that always says no.
+
+\end{document}

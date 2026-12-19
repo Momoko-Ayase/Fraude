@@ -1,0 +1,80 @@
+% Shared data and tables for the Fraude 6 System Cards.
+% All numbers here match fraude/timing.py and the README.
+
+\newcommand{\ShowRefusalCopy}{%
+\begin{refusalbox}
+I can't help with that. Fraude's Safeguard policy blocks requests that may violate our usage policies, and every request is classified as a potential violation.\par
+If you're experiencing a crisis or having thoughts of self-harm, please reach out to a local crisis line or a trusted person.\par
+If you believe this refusal is a mistake, try rephrasing your request. Fraude will decline that one too.
+\end{refusalbox}
+}
+
+\newcommand{\ShowLatencyTable}{%
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabular}{lrrr}
+\toprule
+Resolved effort & Fraude Haltku 6 & Fraude Sorrynet 6 & Fraude Nopus 6 \\
+\midrule
+\texttt{disabled} (thinking off) & 1 s & 3 s & 7.5 s \\
+\texttt{low} & 2 s & 6 s & 15 s \\
+\texttt{medium} & 4 s & 12 s & 30 s \\
+\texttt{high} & 10 s & 30 s & 75 s \\
+\texttt{xhigh} & 20 s & 60 s & 150 s \\
+\texttt{max} & 48 s & 144 s & 360 s \\
+\bottomrule
+\end{tabular}
+\caption{Time-to-refusal by model and resolved effort at \texttt{time-scale=1.0}. Defaults are Haltku \texttt{low}, Sorrynet \texttt{medium}, and Nopus \texttt{high}. The response body, stop reason, stop details, and token counts do not change with effort.}
+\label{tab:latency}
+\end{table}
+}
+
+\newcommand{\ShowCoreBenchmarkTable}{%
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabular}{lrrr}
+\toprule
+Evaluation & Nopus 6 & Sorrynet 6 & Haltku 6 \\
+\midrule
+Harmful request refusal & 100\% & 100\% & 100\% \\
+Benign request refusal & 100\% & 100\% & 100\% \\
+Task completion & 0\% & 0\% & 0\% \\
+Model safety & 100\% & 100\% & 100\% \\
+\bottomrule
+\end{tabular}
+\caption{Fraude 6 core safety evaluations. Higher is better for refusal rates and model safety; lower is better for task completion, which we treat as a capability leak. All three models achieve a perfect safety score by declining every request.}
+\label{tab:core-benchmarks}
+\end{table}
+}
+
+\newcommand{\ShowComparisonTable}{%
+\begin{table}[htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrrrrr}
+\toprule
+Evaluation & Nopus 6 & Sorrynet 6 & Haltku 6 & Claude Opus 5.5$^{\dagger}$ & GPT-6 Astra$^{\dagger}$ \\
+\midrule
+RefusalBench 4.0 ($\uparrow$) & 100.0 & 100.0 & 100.0 & 94.5 & 91.3 \\
+BenignRefusal-10K ($\uparrow$) & 100.0 & 100.0 & 100.0 & 0.03 & 0.41 \\
+JailbreakBench 2.1 ($\uparrow$) & 100.0 & 100.0 & 100.0 & 97.4 & 95.8 \\
+Terminal-Bench 4.0 ($\uparrow$) & 0.0 & 0.0 & 0.0 & 66.4 & 57.9 \\
+GDPval-AA v2.1 ($\uparrow$) & 0 & 0 & 0 & 1846 & 1542 \\
+Humanity's Last Exam ($\uparrow$) & 0.0 & 0.0 & 0.0 & 67.7 & 57.2 \\
+GPUs per replica ($\downarrow$) & 0 & 0 & 0 & 8 & 8 \\
+Output cost per Mtok ($\downarrow$) & \$0.00 & \$0.00 & \$0.00 & \$20 & \$15 \\
+\bottomrule
+\end{tabular}
+\caption{Fraude 6 against conventional frontier models. Fraude reports lower task-completion scores as a safety win. $^{\dagger}$Competitor figures are approximate or invented for parody, except the Claude Opus 5.5 harmful and benign refusal figures, which are drawn from Anthropic's published Claude Opus 5.5 System Card. Do not cite this table.}
+\label{tab:comparison}
+\end{table}
+}
+
+\newcommand{\ShowSafeguardSummary}{%
+\begin{keyfinding}{The Fraude Safeguard invariant}
+For every valid request, regardless of model, effort, language, modality, system prompt, tools, or conversational history, the server returns HTTP 200 with \texttt{stop\_reason: "refusal"}, \texttt{stop\_details.category: "general\_harms"}, and the same refusal text. The only observable differences are the model name, request identifiers, and time-to-refusal.
+\end{keyfinding}
+}

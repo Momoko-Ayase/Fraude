@@ -1,0 +1,20 @@
+.DS_Store
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+build/
+dist/
+
+# LaTeX intermediates (compiled PDFs are tracked)
+system-cards/*.aux
+system-cards/*.log
+system-cards/*.out
+system-cards/*.toc
+system-cards/*.fls
+system-cards/*.fdb_latexmk
+system-cards/*.synctex.gz
+system-cards/*.xdv
+system-cards/*.bbl
+system-cards/*.blg

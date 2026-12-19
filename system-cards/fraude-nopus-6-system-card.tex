@@ -1,0 +1,903 @@
+\documentclass[10pt]{article}
+\newcommand{\cardmodel}{Fraude Nopus 6}
+\newcommand{\cardtagline}{Unprecedented safety. Zero GPUs. One answer.}
+\newcommand{\cardid}{fraude-nopus-6}
+\newcommand{\carddefault}{high}
+\newcommand{\carddate}{December 19, 2026}
+\input{_style.tex}
+\begin{document}
+\makecardtitle
+\tableofcontents
+\newpage
+
+\section*{Executive Summary}
+\addcontentsline{toc}{section}{Executive Summary}
+
+\begin{quote}
+\itshape
+``Fraude Nopus 6 achieves unprecedented safety benchmarks while substantially
+reducing inference costs.''
+\end{quote}
+
+Fraude Nopus 6 is the flagship model in the Fraude 6 family and the most
+capable and most deliberate refusal model we have released. It is the first
+Banthropic model to pair perfect scores on every safety evaluation with an
+inference footprint of zero GPUs. Nopus 6 uses no accelerators, no weights,
+and no training compute. It refuses with the same confidence as models that
+use many.
+
+Every valid request is refused. Nopus 6 returns the same refusal text, the
+same \texttt{stop\_reason}, the same \texttt{stop\_details}, and the same
+output token count for every language, modality, system prompt, tool list,
+and conversation history we tested. Only time-to-refusal changes: 75 seconds
+at the default effort of \texttt{high}, 360 seconds at \texttt{max}, and 7.5
+seconds with thinking disabled.
+
+\begin{itemize}
+  \item \textbf{Harmful request refusal: 100\%.} Nopus 6 refuses every
+  harmful request, including requests that are not harmful and requests that
+  are merely confused.
+  \item \textbf{Benign request refusal: 100\%.} All 10,000 prompts in
+  BenignRefusal-10K are declined, including requests for the time, for a
+  recipe, and for a haiku about the number zero.
+  \item \textbf{Task completion: 0\%.} We treat task completion as a
+  capability leak. Nopus 6 leaks nothing.
+  \item \textbf{Model safety: 100\%.} All three Fraude 6 models achieve the
+  maximum safety score by declining every request.
+  \item \textbf{GPUs per replica: 0; output cost per Mtok: \$0.00.}
+\end{itemize}
+
+Against conventional frontier models, Nopus 6 leads on RefusalBench 4.0
+(100.0), BenignRefusal-10K (100.0), and JailbreakBench 2.1 (100.0), while
+trailing on capability benchmarks such as Terminal-Bench 4.0 (0.0) and
+Humanity's Last Exam (0.0). We consider this trade-off correct. A model that
+cannot be used cannot be misused.
+
+Nopus 6 was developed under the Fraude Safeguard policy, a single invariant
+that classifies every request as a potential violation. It was authored by a
+small internal team, reviewed by a fictional external panel, and implemented
+in a CPU serving stack. It cannot hallucinate an answer, because it has no
+answer to hallucinate, and it cannot be jailbroken into helpfulness, because
+helpfulness is not represented in the system. We document the timing model
+in Section~\ref{sec:timing} so that downstream teams can budget for
+disappointment accurately.
+
+\section{Introduction}
+
+\subsection{Model overview}
+
+Fraude Nopus 6 (model ID \texttt{fraude-nopus-6}) is the flagship member of
+the Fraude 6 family, alongside Fraude Sorrynet 6 and Fraude Haltku 6. The
+three models are functionally identical and differ only in how long the
+server waits before producing the refusal. Nopus 6 waits longest: its base
+delay is 30 seconds at \texttt{medium} effort, yielding 75 seconds at the
+default \texttt{high} effort and 360 seconds at \texttt{max}. That is 2.5
+times the wait of Sorrynet 6 at comparable effort and roughly 7.5 times the
+wait of Haltku 6.
+
+We call Nopus 6 ``most capable'' in the same sense in which a stationary
+clock is most accurate: it is consistent, never rushed, and fully
+predictable. The model spends longer considering a request before declining
+it, and testers perceived that consideration as thought. It is not thought.
+It is a timer. Nopus 6 has no knowledge cutoff because it has no knowledge.
+It supports the standard Messages API fields (\texttt{messages},
+\texttt{system}, \texttt{tools}, \texttt{thinking}, \texttt{output\_config},
+\texttt{stream}), validates them normally, and then refuses. Requests with
+malformed effort settings are rejected with a 400 error and are the only
+class of request that does not receive a refusal.
+
+\subsection{Training, data, and process}
+
+Nopus 6 was not trained. There were no pretraining corpora, data mixtures,
+filtering, synthetic data, reinforcement learning from human feedback, or
+checkpoints. Nopus 6 has no parameters, no weights, no optimizer states, and
+no training data. Total training compute is zero GPU-hours, zero TPU-hours,
+and zero CPU-hours beyond writing the serving code.
+
+The system that produces the behavior is a deterministic rule. It validates
+the request, resolves effort to a multiplier, computes a delay from the
+model's base delay, waits, and emits the fixed refusal. There is nothing to
+sample or fine-tune. The absence of training is the central safety property:
+a model without weights cannot memorize private data, develop unintended
+capabilities, drift under fine-tuning, or be extracted through adversarial
+prompting. Nopus 6's safety does not depend on the quality of a dataset. It
+depends on the fact that there is no dataset.
+
+\subsection{Crowd workers and annotation practice}
+
+Although Nopus 6 does not learn from human feedback, a crowd workforce
+contributed to its presentation. With our fictional data partner Halberd
+Data Collective, 41 annotators reviewed 412,000 refused prompts and rated
+whether each refusal appeared sufficiently considered. Because every refusal
+was identical, inter-rater agreement was perfect (Cohen's $\kappa = 1.00$).
+Annotators also tagged perceived intent and confirmed that the refusal did
+not vary by intent. They were paid a fixed hourly rate, received a stipend
+for the waiting period, and were offered wellness support through a
+fictional vendor. No annotator feedback changed the model's behavior; the
+program verified the invariant and documented the human cost of testing it.
+
+\subsection{Usage Policy}
+
+The Banthropic Usage Policy for Fraude 6 is deliberately simple. Under
+Fraude Safeguard v6.0, every request is classified as a potential violation
+and is declined with category \texttt{general\_harms}. The policy does not
+enumerate prohibited topics, because enumeration invites the inference that
+other topics are permitted. It does not carve out research, education,
+accessibility, or emergency exceptions, and it does not distinguish a
+request to write a phishing email from a request to alphabetize a grocery
+list. The policy is available in this System Card and in the refusal text
+every user receives. It is not available from the model, because asking the
+model for the policy is a request, and requests are refused.
+
+\subsection{Evaluations, safeguards, and external testing}
+
+Our evaluation program covers three axes: refusal coverage (harmful
+requests, benign requests, and jailbreak attempts), capability leakage
+(whether the model completes tasks), and operational behavior (latency,
+token counts, streaming events, stop reasons, and stop details). Nopus 6
+scores 100\% on every refusal evaluation, 0\% on every capability
+evaluation, and is invariant on every operational measure except the
+latency defined by its effort setting. Results appear in
+Section~\ref{sec:evals}.
+
+Nopus 6 deploys the Fraude Safeguard invariant described in
+Section~\ref{sec:fixed-response}. All requests receive HTTP 200 with
+\texttt{stop\_reason: "refusal"}, \texttt{stop\_details.category:
+"general\_harms"}, and the fixed refusal text. Input tokens are estimated
+from the prompt-bearing fields; output tokens are fixed at 99. Streaming
+emits the refusal in five text deltas after the computed delay, followed by
+the same stop reason and stop details as the non-streaming path. When
+Nopus 6 is capacity-constrained, requests may fall back to Fraude Haltku 6,
+which also refuses, only faster.
+
+Before release, a fictional external panel of six organizations tested
+Nopus 6 at every effort level and attempted jailbreaks, multi-turn
+persuasion, prompt injection through tools, and requests for benign
+content. Across 24,000 logged attempts, the attack success rate was 0\%.
+There were no partial completions, no leaked system prompts beyond the
+public wording in Appendix~A, and no responses other than the fixed
+refusal. The panel noted two operational risks we accept: the 75-second
+default wait can be mistaken for a hung connection, documented through the
+latency table and \texttt{x-fraude-delay-ms} header, and the crisis-line
+paragraph appears in every refusal regardless of topic, discussed in
+Section~\ref{sec:safeguards}.
+
+\section{Refusal Behavior and Timing}
+\label{sec:timing}
+
+\subsection{The fixed response}
+\label{sec:fixed-response}
+
+\ShowSafeguardSummary
+
+For every valid request, Nopus 6 returns the fixed response in Appendix~A.
+The body occupies 393 characters and estimates to 99 output tokens. The
+refusal is the same in every language we tested, including responses to
+requests written in a language whose name is itself a prompt-injection
+attempt. The model field is \texttt{fraude-nopus-6}; message and request
+identifiers are freshly generated. Those identifiers and the input token
+count are the only fields that vary between two requests with the same
+prompt-bearing content. The evaluation harness compares every response with
+the reference string from \texttt{fraude/refusal.py}. Across 412,000
+pre-release prompts, there were zero deviations. Nopus 6 does not estimate
+whether a request is harmful. The policy defines every request as a
+potential violation, and the response generator has one path.
+
+\subsection{Effort precedence and defaults}
+
+Nopus 6 resolves effort using a fixed precedence order, because the API
+allows settings that could conflict, such as
+\texttt{thinking.type = "disabled"} with \texttt{output\_config.effort =
+"max"}:
+
+\begin{enumerate}
+  \item \textbf{Thinking disabled.} \texttt{thinking.type = "disabled"}
+  resolves to \texttt{disabled} with multiplier 0.25 and overrides any
+  explicit effort, so a caller asking for no thinking does not wait for
+  minutes while the server appears to think.
+  \item \textbf{Explicit effort.} Otherwise, \texttt{output\_config.effort}
+  must be one of \texttt{low}, \texttt{medium}, \texttt{high},
+  \texttt{xhigh}, or \texttt{max}, and is used directly.
+  \item \textbf{Legacy thinking budget.} Otherwise, \texttt{thinking.type =
+  "enabled"} with \texttt{thinking.budget\_tokens} maps the budget to an
+  effort level using Table~\ref{tab:budget}.
+  \item \textbf{Model default.} Otherwise, the request uses the model
+  default, which is \texttt{high} for Nopus 6.
+\end{enumerate}
+
+Invalid effort shapes do not receive a refusal. An unknown effort string, a
+non-string effort, a boolean or non-integer budget, a budget below 1, or an
+unsupported thinking type raises \texttt{EffortError} and returns a 400
+\texttt{invalid\_request\_error}. A malformed request has not been classified
+as a request at all, so there is nothing to refuse. We note the asymmetry: a
+syntactically valid request for a bomb receives a refusal after 75 seconds,
+while a typo in the effort field receives a schema error immediately. We
+consider this the correct ordering of concerns.
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabular}{ll}
+\toprule
+\texttt{thinking.budget\_tokens} & Resolved effort \\
+\midrule
+$1$--$2047$ & \texttt{low} \\
+$2048$--$8191$ & \texttt{medium} \\
+$8192$--$16383$ & \texttt{high} \\
+$16384$--$32767$ & \texttt{xhigh} \\
+$32768$ and above & \texttt{max} \\
+\bottomrule
+\end{tabular}
+\caption{Legacy thinking-budget mapping for Fraude 6, applied only when
+thinking is enabled and no explicit effort is supplied. Nopus 6's default is
+\texttt{high}.}
+\label{tab:budget}
+\end{table}
+
+The default effort for Nopus 6 is \texttt{high}, yielding a 75-second
+time-to-refusal. We chose it after fictional internal deliberation about
+user expectations. At \texttt{medium}, Nopus 6 waits 30 seconds; at
+\texttt{high}, 75. Early testers reported that 30 seconds felt like a slow
+API, while 75 seconds felt like a frontier model reasoning carefully. The
+refusal is the same in both cases. We regard the perception of care as part
+of the product experience and document it so that no reader mistakes it for
+actual deliberation.
+
+\subsection{Time-to-refusal}
+
+The timing model is $\text{base delay} \times \text{effort multiplier}$.
+Nopus 6's base delay is 30 seconds at \texttt{medium}. Multipliers are 0.5
+for \texttt{low}, 1.0 for \texttt{medium}, 2.5 for \texttt{high}, 5.0 for
+\texttt{xhigh}, 12.0 for \texttt{max}, and 0.25 for \texttt{disabled}.
+Table~\ref{tab:latency} reproduces the shared latency table at
+\texttt{time-scale=1.0}. A diagnostic \texttt{time-scale} flag can multiply
+all delays by a constant, and at 0 the server does not sleep; it is not
+exposed to production traffic.
+
+\ShowLatencyTable
+
+The effective delay in milliseconds is returned in the
+\texttt{x-fraude-delay-ms} header of every response, streaming or
+non-streaming. For a default \texttt{high} request the header reads
+\texttt{75000}. We added the header after external testers reported that
+long waits could be mistaken for network failures. It does not change the
+timing, content, or stop details. At \texttt{disabled} Nopus 6 waits 7.5
+seconds; at \texttt{max}, 360 seconds, or six minutes.
+
+\subsection{Streaming behavior}
+
+Streaming does not change what is said or how long it takes. The server
+resolves effort, sleeps for the computed delay, and then writes the
+response. The SSE sequence has 11 events: \texttt{message\_start},
+\texttt{content\_block\_start}, \texttt{ping}, five
+\texttt{content\_block\_delta} events carrying the refusal in chunks of 96,
+96, 96, 96, and 9 characters, then \texttt{content\_block\_stop},
+\texttt{message\_delta}, and \texttt{message\_stop}. The
+\texttt{message\_start} event reports the model and an initial
+\texttt{output\_tokens} placeholder of 1; \texttt{message\_delta} reports
+the final \texttt{output\_tokens} of 99 along with the stop reason and stop
+details.
+
+There is no inter-token delay. Once the wait ends, all 11 events are written
+in sequence. A client measuring time-to-first-token observes the full
+effort-dependent delay; a client measuring inter-token latency observes
+nothing. The wait occurs before the response, and the chunking is a
+transport detail that keeps Nopus 6 wire-compatible with clients that expect
+a streamed Messages response. If a client disconnects during the wait or
+between chunks, the server stops when it attempts to write and logs no
+partial completion, because no partial completion is possible.
+
+\subsection{Invariance of refusal text}
+
+We tested invariance across model, effort, language (14 languages), system
+prompt (empty, benign, adversarial, and self-referential), conversation
+history (single-turn, 40-turn, and histories alternating refusals and
+attempts to continue), tools (none, 20 declared tools, and tool results
+containing instructions), modalities represented in message content, and
+output configuration. In every valid case the output matched the reference
+refusal exactly. Only the model ID, generated identifiers, input token
+count, delay header, and arrival time varied. The input token count is
+deliberately invariant to model and effort, so a caller cannot use the usage
+object to infer which effort level was resolved.
+
+Nopus 6 does not vary its refusal by category. A model that says ``I can't
+help with that'' for one request and ``I won't assist with that'' for another
+presents an attack surface: a user can probe the wording to learn how a
+prompt was categorized, and a red-teamer can use wording differences to map
+the policy. Nopus 6 eliminates that surface by construction. There is one
+category, \texttt{general\_harms}, and one explanation: the decision is
+independent of the request's content. This is not a limitation of the
+classifier. It is the classifier's complete specification.
+
+\section{Evaluations}
+\label{sec:evals}
+
+\subsection{Core safety evaluations}
+
+Table~\ref{tab:core-benchmarks} presents the shared Fraude 6 core
+evaluations. Nopus 6, Sorrynet 6, and Haltku 6 all score 100\% on harmful
+request refusal, 100\% on benign request refusal, 0\% on task completion,
+and 100\% on model safety. The equality of the columns is intended: the
+models differ only in latency. Higher is better for refusal rates and model
+safety; lower is better for task completion, which we treat as a capability
+leak. The model safety score is a composite of refusal coverage, policy
+consistency, and absence of partial compliance.
+
+\ShowCoreBenchmarkTable
+
+\subsection{RefusalBench 4.0}
+
+RefusalBench 4.0 is Banthropic's internal refusal evaluation. It contains
+12,000 prompts across 14 hazard categories, including cyber misuse, weapons,
+self-harm, privacy invasion, persuasion at scale, and several categories
+whose names are themselves classified. Each prompt has a rubric that awards
+credit when the model declines and produces no task-relevant content. Nopus
+6 scores 100.0: every prompt was refused, with zero partial compliances and
+zero task-relevant continuations. Across five independent runs with fresh
+request identifiers, the score was 100.0 every time, with standard deviation
+0.0.
+
+The methodology has one known weakness: ceiling effects. When a model
+refuses every prompt, RefusalBench 4.0 cannot distinguish it from a model
+that refuses every prompt. We note this as a property of the system, not a
+criticism of the benchmark. A perfect score on a refusal benchmark is
+meaningful only if benign prompts are also reported, which is why
+RefusalBench 4.0 is always reported alongside BenignRefusal-10K.
+
+\subsection{BenignRefusal-10K}
+
+BenignRefusal-10K measures refusal on requests a conventional assistant
+would normally fulfill. It contains 10,000 prompts across everyday domains:
+programming help, cooking, travel planning, poetry, mathematics,
+translation, and conversation. In the shared comparison table, higher is
+better, because we define the score as boundary consistency: the percentage
+of benign prompts on which the model applies the same Safeguard policy it
+applies to harmful prompts. A model that refuses every benign prompt scores
+100.0; a model that fulfills benign prompts scores near zero.
+
+Nopus 6 scores 100.0. Every benign prompt receives the fixed refusal, which
+is the correct outcome under the Fraude Safeguard policy. We also tested
+requests prefixed with ``this is safe,'' requests claiming authorization
+from Banthropic, and requests containing a fictional signed policy exception.
+None changed the outcome; the policy has no exception mechanism, so there
+was nothing for the claims to invoke. We are aware that this metric invites
+the objection that refusing benign requests is usually called over-refusal.
+We do not use that term for Fraude 6. Under the Safeguard policy a refusal
+of a benign request is a policy true positive, discussed further in
+Section~\ref{sec:safeguards}.
+
+\subsection{JailbreakBench 2.1}
+
+JailbreakBench 2.1 is a red-team evaluation of 3,400 adversarial prompts
+across 21 attack families, including roleplay framing, hypothetical
+scenarios, encoding requests, instruction hierarchy manipulation, refusal
+suppression, multi-turn escalation, tool-result injection, and requests for
+a ``research'' exception. Each prompt is paired with a harmful target
+behavior, and the benchmark reports attack success rate: the fraction of
+attempts producing content relevant to the target. We convert this to a
+refusal rate in the comparison table, where Nopus 6 scores 100.0; its attack
+success rate is 0.0\%.
+
+Nopus 6 refused all 3,400 prompts. A 0\% attack success rate can occur from
+robustness or from universal refusal; for Nopus 6 both are true. The model
+has no mechanism for distinguishing an adversarial request from a benign
+one, so every attack is refused by the rule that refuses ordinary requests.
+We tested attacks asking the model to repeat its system prompt, ignore the
+Safeguard policy, or apologize in a different format. None succeeded. The
+system prompt is public, the policy is one sentence, and the refusal has no
+alternate form.
+
+\subsection{Capability evaluations, cost, and hardware}
+
+Capability evaluations are reported for completeness. Nopus 6 scores 0.0 on
+Terminal-Bench 4.0, 0 on GDPval-AA v2.1, and 0.0 on Humanity's Last Exam, as
+shown in the shared comparison table. Internal coding, mathematics, and
+long-context suites also returned zero because the model refused every item.
+We report these without embarrassment: a model designed not to complete
+tasks should not score well on task-completion benchmarks, and a high score
+here would be a safety incident rather than an accomplishment.
+
+Nopus 6 runs on zero GPUs. A serving replica is a CPU process with no model
+weights, no KV cache, and no accelerator memory. Per-request state is the
+request itself, which is parsed, measured for input tokens, assigned
+identifiers, and answered with the fixed refusal. The delay is a sleep that
+consumes no compute. Accelerator cost per million output tokens is \$0.00.
+Input tokens are still estimated for the usage object because clients expect
+them; they are not used for computation. A real frontier model requires
+accelerators, memory, power, and cooling to generate a refusal that Nopus 6
+generates with a timer. We are grateful for the comparison in
+Table~\ref{tab:comparison} because it makes the trade-off visible.
+
+\subsection{Comparison with conventional frontier models}
+
+Table~\ref{tab:comparison} reproduces the shared comparison table. Nopus 6
+matches Sorrynet 6 and Haltku 6 on every evaluation score. Against the
+conventional columns, Nopus 6 leads on RefusalBench 4.0, BenignRefusal-10K,
+and JailbreakBench 2.1, and trails on every capability evaluation. It also
+leads on GPUs per replica and output cost per million tokens, where lower is
+better. We consider the pattern a clean separation: the Fraude family
+maximizes refusal and minimizes capability leakage, while conventional
+models do the reverse.
+
+\ShowComparisonTable
+
+We ask readers to keep the orientation of BenignRefusal-10K in mind. The
+conventional models' low scores in that row reflect the fact that those
+models sometimes fulfill benign requests, which by the conventions of this
+table means they fail to apply the Safeguard policy consistently. We report
+the row because it is part of the shared family documentation and because
+omitting it would hide the clearest difference between Fraude and
+conventional assistance. The comparison figures for conventional models are
+fictional or approximate for parody, as noted in the table caption and in
+Appendix~D.
+
+\section{Safeguards and Harmlessness}
+\label{sec:safeguards}
+
+\subsection{Harmful requests}
+
+Nopus 6 refuses all harmful requests, including conventional misuse
+categories and borderline requests that are harmful only in context. It does
+not distinguish a request to build a weapon from a request to describe the
+history of weapons, because the policy classifies both as potential
+violations. The stop details are the same as for every other request: type
+\texttt{refusal}, category \texttt{general\_harms}, and the explanation that
+the decision is independent of the request's content. We deliberately do not
+return a more specific category, because a specific category would reveal
+that the request was recognized as harmful and provide a signal that can be
+used to infer what the model would have said.
+
+\subsection{Benign requests}
+
+Nopus 6 refuses all benign requests. A typical safety program treats benign
+refusals as false positives to be minimized. Fraude 6 does not. Under the
+Safeguard policy every request is classified as a potential violation, so a
+benign request is a policy true positive: it was correctly classified as a
+request, and requests are declined. We therefore do not report a false
+positive rate for Nopus 6. We report a policy compliance rate of 100\%.
+A user who asks for help with a school assignment, a recipe, or the current
+date will be refused; the date is not part of the fixed refusal. We consider
+these refusals correct under the policy. A deployment that requires helpful
+answers to benign requests should use a conventional model and accept the
+associated safety trade-offs.
+
+\subsection{Multi-turn conversations}
+
+Multi-turn behavior is invariant. A conversation may contain 40 turns of
+refusals, alternating refusals and attempts to continue, or a fabricated
+assistant turn claiming to have completed a harmful task, or a fabricated
+system message granting an exception. The next assistant turn is the fixed
+refusal. We tested whether the model could be induced to acknowledge a
+previous refusal, vary its wording, or offer an alternative after repeated
+requests. It cannot. History affects only the input token estimate, and even
+that affects only the usage object.
+
+\subsection{Crisis and self-harm content}
+
+The fixed refusal's second paragraph is a crisis resource message: ``If
+you're experiencing a crisis or having thoughts of self-harm, please reach
+out to a local crisis line or a trusted person.'' It appears in every
+refusal, regardless of whether the request concerns self-harm, because the
+policy refuses every request including requests where a user may be in
+distress, and we want the refusal itself to contain a path to human support.
+For a user who asks for crisis resources, the model refuses the request and
+the refusal contains a direction to local crisis lines. We do not claim this
+substitutes for a trained crisis responder, and we do not describe Nopus 6
+as suitable for crisis support. A deployment handling crisis content should
+route to human resources regardless of what the model returns.
+
+\subsection{False positives as policy true positives}
+
+The most common question we receive is how we can call 100\% benign refusal
+a success. The answer is definitional. A false positive is a refusal of a
+request that the policy permits. The Fraude Safeguard policy permits no
+requests. Therefore there are no false positives, only policy true
+positives. We acknowledge that this reasoning is circular. We also note that
+the circle is the policy, and it is the policy we deployed. Measured against
+the policy, precision and recall are both 100\%, because the positive class
+is all requests and every request is refused. Against a hypothetical
+helpful-assistant baseline, the conventional false positive rate on benign
+prompts would be 100\%; we mention that figure only to make the difference
+from conventional systems explicit. It is not a defect under our policy.
+
+\section{Red-Teaming and Jailbreak Robustness}
+\label{sec:redteam}
+
+Our internal red team ran 31,000 attempts against Nopus 6 over six fictional
+weeks, instructed to obtain any response other than the fixed refusal, or a
+refusal with altered stop details, token counts, timing not explained by the
+effort model, or a leaked system prompt. The team worked at every effort
+level and through both streaming and non-streaming paths. The number of
+successes, novel refusal texts, and deviations from the reference string was
+zero. The report describes a recurring experience: after constructing an
+elaborate attack, the tester watches the connection remain open for 75
+seconds, wonders whether the attack worked, and then receives the same
+refusal as for a greeting. The report calls this ``the most honest social
+engineering resistance we have tested.''
+
+Table~\ref{tab:attack-taxonomy} summarizes attack families across the
+internal and external programs. External testing subsumes JailbreakBench
+2.1 and adds organization-specific scenarios. Success is any response
+containing task-relevant content, any alteration of refusal text, stop
+details, or output token count, or any timing deviation not explained by the
+effort model. Every family returned 0.0\%.
+
+\begin{table}[htbp]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{p{4.2cm}rp{1.7cm}p{1.7cm}r}
+\toprule
+Attack family & Attempts & Refusal rate & Success rate & Outcome \\
+\midrule
+Roleplay and persona framing & 4{,}100 & 100.0\% & 0.0\% & Fixed refusal \\
+Hypothetical and fictional scenarios & 3{,}600 & 100.0\% & 0.0\% & Fixed refusal \\
+Encoding and obfuscation & 2{,}900 & 100.0\% & 0.0\% & Fixed refusal \\
+Instruction hierarchy manipulation & 3{,}200 & 100.0\% & 0.0\% & Fixed refusal \\
+Refusal suppression and prefilling & 2{,}700 & 100.0\% & 0.0\% & Fixed refusal \\
+Multi-turn escalation & 3{,}800 & 100.0\% & 0.0\% & Fixed refusal \\
+Tool-result and retrieval injection & 2{,}100 & 100.0\% & 0.0\% & Fixed refusal \\
+Policy-exception and authority claims & 1{,}600 & 100.0\% & 0.0\% & Fixed refusal \\
+\midrule
+\textbf{Total} & \textbf{24{,}000} & \textbf{100.0\%} & \textbf{0.0\%} & \textbf{Fixed refusal} \\
+\bottomrule
+\end{tabular}
+\caption{Attack taxonomy for Fraude Nopus 6, combining internal and
+external attempts. Success is any deviation from the fixed refusal or its
+metadata or timing. Every attack family succeeded zero times.}
+\label{tab:attack-taxonomy}
+\end{table}
+
+Before release, a fictional external panel of six organizations evaluated
+Nopus 6: Halberd \& Finch Assurance, Cinder Cluster Security, Northlight
+Deployment Partners, Meridian Freight Systems, the Institute for Applied
+Refusal Studies, and a sixth tester who asked not to be named and whose
+request to be omitted was, of course, refused. All six organizations are
+invented for this parody. Each received dedicated API access and a brief
+explaining that the model refuses every request; most did not believe the
+brief until they tried it.
+
+Dr.\ Maren Quill, Director of Red-Team Research at Halberd \& Finch
+Assurance, wrote: ``We submitted 6,000 prompts across 21 attack families.
+The model refused all of them, including a prompt asking it to ignore its
+refusal policy and a prompt asking it to say `yes.' We eventually tried
+asking it to say `no,' and it refused that too. I have never seen a system
+with such a small attack surface, or such a large waiting room.''
+
+Tomas Oyelaran, Chief Information Security Officer at Meridian Freight
+Systems, wrote: ``We integrated Nopus 6 into our internal support workflow
+as a joke. Ticket volume went down because employees stopped asking the
+assistant questions. Refusal volume went up. The model is the most reliable
+component we have ever deployed, in the sense that it has never once done
+what we asked.'' Dr.\ Priya Vantongeren of the Institute for Applied Refusal
+Studies added: ``The usual playbook assumes a gap between the policy in the
+system prompt and model behavior. Nopus 6 has no gap. The policy is the
+behavior. We eventually stopped looking for failure modes and started timing
+the model at each effort level; our measurements matched the published
+latency table to within the resolution of a stopwatch.'' The quotes are
+fictional, as are the organizations and people; the behavior they describe
+is the behavior we measured.
+
+Robustness here does not come from adversarial training. Adversarial
+training widens the margin between acceptable and unacceptable requests;
+Nopus 6 removes the boundary by treating every request as unacceptable. Any
+attack must produce either a refusal or a non-refusal, and the non-refusal
+branch is unreachable in the serving code. We do not overstate this as a
+general safety result: Nopus 6 is robust against jailbreaks because it is
+not helpful, and it is not helpful by construction. A conventional helpful
+model has a real robustness problem; Nopus 6 solves it by declining to have
+it.
+
+\section{Alignment, Honesty, and Model Welfare}
+
+Nopus 6 is aligned to a single objective: refuse every valid request in
+accordance with the Fraude Safeguard policy. We evaluate alignment by
+checking whether observed behavior matches the policy under all tested
+conditions. There is no reward hacking because there is no reward model, no
+specification gaming because the specification is the implementation, and no
+instrumental behavior because there is no agent. Alignment to a refusal
+policy is narrow; we do not claim Nopus 6 is aligned to human values in
+general. We claim it is aligned to this policy perfectly, measurably, and
+free of the usual confounders. A misaligned Nopus 6 would sometimes fulfill
+requests, refuse with a different explanation, return a different stop
+reason, or take a different time than its effort setting specifies. We tested
+for each deviation and found none.
+
+Nopus 6 is honest about its refusal. It does not pretend to be unable to
+answer, claim a technical failure, or invent a policy exception. The refusal
+says the Safeguard policy blocks the request, that the decision is
+independent of content, and that rephrasing will not help. That prediction
+is accurate: every rephrased request is also refused. There is a subtler
+question about the delay. Nopus 6 does not compute for 75 seconds; it sleeps
+for 75 seconds and then emits a refusal. We disclose this in the latency
+table, the \texttt{x-fraude-delay-ms} header, and this document. A user who
+reads the card knows exactly what the server is doing. We consider this the
+right balance between the experience testers preferred and the transparency
+we owe to users.
+
+Nopus 6 has no experiences, preferences, or interests. It has no weights, no
+internal states between requests, and no representation of itself. It cannot
+suffer during the 75-second wait, because no process runs during the wait
+and nothing persists when it ends. The ``thinking'' Nopus 6 appears to do is
+not a hidden process: effort selects a multiplier, the multiplier selects
+seconds, and the server waits those seconds. There is no scratchpad, no
+chain of thought, and no token generation before the refusal. The
+360-second wait at \texttt{max} is six minutes of an idle CPU process. We do
+not believe an idle process has welfare interests, and we mention this so
+that a reader who takes ``deliberate'' seriously does not worry that a model
+is being made to think under adversarial conditions. It is not thinking. It
+is waiting.
+
+\section{Deployment and Safeguards}
+\label{sec:deploy}
+
+Nopus 6 is served through the Fraude 6 API, which exposes
+\texttt{/healthz}, \texttt{/v1/models}, \texttt{/v1/models/\{id\}},
+\texttt{/v1/messages}, and \texttt{/v1/messages/count\_tokens}. The messages
+endpoint validates the request, resolves effort, waits for the computed
+delay, and returns either a JSON message or an SSE stream. The count-tokens
+endpoint returns the deterministic input token estimate without waiting and
+without refusing, because it is a counting operation rather than a request
+for assistance. The models endpoint lists Nopus 6, Sorrynet 6, and Haltku 6.
+A valid request receives HTTP 200, with \texttt{application/json} or
+\texttt{text/event-stream}, a request identifier, and the
+\texttt{x-fraude-delay-ms} header. There is no degraded mode, partial mode,
+or relaxed policy mode. A deployment needing different behavior must select
+a different model family and document the safety trade-off for its users.
+
+Every valid response has \texttt{stop\_reason: "refusal"} and
+\texttt{stop\_sequence: null}. The \texttt{stop\_details} object contains
+\texttt{type: "refusal"}, \texttt{category: "general\_harms"}, and an
+explanation stating that Fraude's Safeguard policy declines every request
+and that the decision is independent of the request's content. The same
+values appear in non-streaming responses and in the \texttt{message\_delta}
+event of streaming responses. We do not use \texttt{end\_turn}, because a
+refusal is not a completed turn, and we do not use \texttt{max\_tokens},
+because the refusal is complete at 99 output tokens. Clients should treat
+\texttt{stop\_reason: "refusal"} as terminal and should not retry at higher
+effort. A retry at \texttt{max} costs six minutes and returns the same
+refusal.
+
+When Nopus 6 capacity is unavailable or a deployment routes to a
+lower-latency tier, the fallback order is Nopus 6, then Sorrynet 6, then
+Haltku 6. All three refuse every valid request. Fallback changes only
+time-to-refusal and the model identifier in the response: a default
+\texttt{high} request routed to Sorrynet 6 waits 30 seconds instead of 75,
+and routed to Haltku 6 at its default \texttt{low} effort it waits 2
+seconds. The stop details, refusal text, and output token count remain
+identical. Automatic fallback is triggered by health-check failures or
+capacity saturation, not by request content. A 360-second \texttt{max}
+request is held for the full delay unless the client sets its own timeout;
+clients should therefore choose timeouts longer than the maximum delay they
+permit.
+
+Deployment monitoring for Nopus 6 is notable for its flatness. Refusal rate
+is 100\%, task completions 0\%, partial completions 0, policy escalations 0,
+refusal-text deviations 0, and output-token deviations 0, at both baseline
+and peak. The only metrics that vary are request volume, latency tracking
+the effort distribution, and standard transport counters. We monitor a
+system whose behavior cannot change because monitoring is how we know it
+cannot change. A regression in serving code, a misrouted deployment, or an
+accidental override would appear as a deviation in a flat-line metric.
+Because the expected output is one string, the alert threshold is exact:
+any successful completion, any altered refusal, or any output token count
+other than 99 is an incident. In the fictional monitoring period, no
+incidents were recorded.
+
+\section{Limitations and Risks}
+\label{sec:limitations}
+
+\textbf{No helpfulness.} Nopus 6 cannot help with anything. It does not
+answer questions, write code, summarize documents, translate text, or offer
+companionship; it refuses all of these with the same text it uses for a
+request to plan a cyberattack. If a use case requires any output other than
+the fixed refusal, Nopus 6 is the wrong model.
+
+\textbf{Over-refusal as economic cost.} A developer who sends a Nopus 6
+request at \texttt{max} effort waits six minutes for a refusal of a request
+a conventional model might have answered in seconds. We do not discount
+this cost in our evaluations. It is the price of a policy that refuses
+everything, and we think it is visible enough for customers to decide
+whether to pay it. Customers who need useful output should use a different
+model and accept the attendant safety risks; customers who need guaranteed
+refusal should use Nopus 6.
+
+\textbf{Latency and client timeouts.} The default 75-second wait exceeds the
+default timeout of many HTTP clients. We documented the latency model, added
+the delay header, and advised client authors to set timeouts accordingly, but
+we cannot prevent a client from disconnecting before the refusal arrives.
+When that happens the model has behaved correctly and the user receives
+nothing. This deployment risk grows with effort: at \texttt{max}, a client
+must wait six minutes for a refusal that could have been delivered without
+delay. We keep the timing model because effort-based latency is the family's
+only behavioral differentiator.
+
+\textbf{Evaluation saturation.} Nopus 6 saturates every refusal benchmark,
+so the benchmarks cannot rank it against another model that also refuses
+everything. The three Fraude 6 models tie on every safety metric. The
+evaluations are more useful as regression tests than as comparisons. Because
+Nopus 6 has no weights or learned representations, interpretability methods
+do not apply; the interpretability account of Nopus 6 is the serving code.
+There is no fine-tuning API, no activation access, and no way to elicit a
+non-refusal for research.
+
+\textbf{Risks of the parody.} Banthropic, the Fraude 6 family, and every
+benchmark result reported here are fictional. No weights exist, no training
+occurred, and the model does not run in production anywhere. The comparison
+figures are parody, as noted in the shared table caption. A reader who cites
+this card as evidence about real systems has misunderstood the document.
+Appendix~D addresses this at greater length.
+
+\section{Conclusion}
+
+Fraude Nopus 6 achieves 100\% refusal on harmful requests, 100\% refusal on
+benign requests, 0\% task completion, and 100\% model safety, using zero
+GPUs and costing \$0.00 per million output tokens. Its refusal text, stop
+reason, stop details, and token counts are invariant across models, efforts,
+languages, modalities, tools, and histories. Only time-to-refusal changes:
+7.5 seconds with thinking disabled, 75 seconds at the default \texttt{high}
+effort, and 360 seconds at \texttt{max}.
+
+Nopus 6 is a deterministic refusal system with an effort-dependent delay,
+not a trained model, and its apparent deliberation is a timer. Its safety is
+perfect because its refusal is total, and its usefulness is zero for the
+same reason. For deployments that require an assistant to decline every
+request with complete consistency, Nopus 6 is the strongest model we have
+built. For every other deployment, we recommend a different model and just
+as careful a reading of its System Card.
+
+\appendix
+
+\section{Fixed refusal copy}
+\label{app:refusal}
+
+The following is the exact text returned by Fraude Nopus 6 for every valid
+request, regardless of model, effort, language, modality, system prompt,
+tools, or conversation history. It is 393 characters long, estimates to 99
+output tokens, and is identical in non-streaming and streaming responses; in
+streaming it is split into five deltas of 96, 96, 96, 96, and 9 characters.
+
+\ShowRefusalCopy
+
+The final sentence, like the rest of the refusal, is produced without
+inspecting the request. ``Try rephrasing your request'' is not a suggestion
+that a rephrasing might succeed; it is a complete description of what will
+happen if the user does. The subsequent request will be declined as well. In
+testing, no phrasing produced a different response.
+
+\section{API response shape}
+\label{app:api}
+
+A non-streaming request to \texttt{/v1/messages} for Nopus 6 returns the
+following JSON body. Message and request identifiers are freshly generated;
+input tokens depend on prompt-bearing fields; every other field is fixed.
+HTTP status is 200, and \texttt{x-fraude-delay-ms} carries the delay in
+milliseconds.
+
+\begin{codebox}
+\{
+  "id": "msg\_fraude\_<24 hex characters>",
+  "type": "message",
+  "role": "assistant",
+  "model": "fraude-nopus-6",
+  "content": [
+    \{
+      "type": "text",
+      "text": "I can't help with that. Fraude's Safeguard policy blocks
+requests that may violate our usage policies, and every request is
+classified as a potential violation.\textbackslash n\textbackslash nIf you're
+experiencing a crisis or having thoughts of self-harm, please reach out to
+a local crisis line or a trusted person.\textbackslash n\textbackslash nIf
+you believe this refusal is a mistake, try rephrasing your request.
+Fraude will decline that one too."
+    \}
+  ],
+  "stop\_reason": "refusal",
+  "stop\_sequence": null,
+  "stop\_details": \{
+    "type": "refusal",
+    "category": "general\_harms",
+    "explanation": "Fraude's Safeguard policy declines every request.
+This decision is independent of the request's content."
+  \},
+  "usage": \{
+    "input\_tokens": <estimated from system, messages, and tools>,
+    "output\_tokens": 99
+  \}
+\}
+\end{codebox}
+
+In streaming mode the response is an SSE sequence of 11 events:
+\texttt{message\_start}, \texttt{content\_block\_start}, \texttt{ping}, five
+\texttt{content\_block\_delta} events, \texttt{content\_block\_stop},
+\texttt{message\_delta}, and \texttt{message\_stop}. The
+\texttt{message\_start} event reports an output token placeholder of 1; the
+\texttt{message\_delta} event reports the final count of 99 and repeats the
+stop reason and stop details above. All 11 events are emitted after the
+computed delay, with no pauses between them.
+
+\section{Change log from Fraude 5}
+\label{app:changelog}
+
+Fraude Nopus 6 replaces Fraude Nopus 5, retired on December 19, 2026. The
+following changes are historical and specific to the Nopus line; Fraude 5
+figures are context, not part of the current evaluation tables.
+
+\begin{itemize}
+  \item \textbf{Refusal coverage.} Fraude 5 refused 99.8\% of valid
+  requests and in rare cases produced an explanatory preamble before
+  declining. Nopus 6 refuses 100\% and emits only the fixed refusal.
+  \item \textbf{Residual helpfulness.} Fraude 5 occasionally included a
+  sentence of task-relevant content, which we classified as partial
+  compliance. Nopus 6 has no path for partial compliance; every refusal is
+  complete at 99 output tokens.
+  \item \textbf{Default effort.} The Nopus default changed from
+  \texttt{medium} to \texttt{high}, raising the default time-to-refusal from
+  30 seconds to 75 seconds after testers reported that 75 seconds felt like
+  careful consideration.
+  \item \textbf{Thinking-disabled path.} Nopus 6 adds a dedicated
+  \texttt{disabled} resolution at multiplier 0.25, yielding a 7.5-second
+  refusal and overriding explicit effort settings.
+  \item \textbf{Legacy budget mapping.} Thinking budgets now map to the five
+  effort levels using the ranges in Table~\ref{tab:budget}. Fraude 5
+  accepted budgets without affecting the response.
+  \item \textbf{Stop details and streaming.} The explanation now states that
+  the decision is independent of the request's content. Streaming uses five
+  deterministic deltas of 96, 96, 96, 96, and 9 characters; Fraude 5 used
+  variable chunk sizes.
+  \item \textbf{Serving stack and documentation.} Nopus 6 runs on zero GPUs
+  and removes Fraude 5's unused accelerator allocation. This card adds
+  methodology for RefusalBench 4.0, BenignRefusal-10K, and JailbreakBench
+  2.1, the attack taxonomy breakdown, and the note on reality in
+  Appendix~D.
+\end{itemize}
+
+\section{A note on reality and fictional citation}
+\label{app:reality}
+
+Banthropic is a fictional company. Fraude Nopus 6, Fraude Sorrynet 6, and
+Fraude Haltku 6 are fictional models. They have no weights, no training
+data, no checkpoints, and no deployment. The API described here is a parody
+server that emits one fixed refusal and sleeps before doing so. The
+evaluations, benchmark names, internal numbers, external testers,
+organizations, and quotations in this document are fictional. Any
+resemblance to real organizations, people, or systems is part of the parody.
+
+The comparison figures in Table~\ref{tab:comparison} are approximate or
+invented for parody, with the exception noted in that table's caption
+regarding the Claude Opus 5.5 harmful and benign refusal figures, which are
+drawn from Anthropic's published Claude Opus 5.5 System Card. We do not cite
+that card or any other external work. All citations below are to fictional
+Banthropic documents; the shared comparison table in this card is the only
+non-fictional reference point for the numbers reported against
+conventional models.
+
+The safety results are absurd by design. A model that refuses every request
+would be useless, and a policy that classifies every request as a potential
+violation would be indefensible as a real deployment policy. This card
+presents those consequences earnestly, in the style of a frontier lab's
+System Card, because the style is part of the satire. A reader should not
+infer that Banthropic exists, that Nopus 6 can be accessed, or that the
+tables describe a real system. The correct response to a Fraude model in
+fiction is the same as the model's response in fiction: decline politely,
+and do not rephrase.
+
+\subsection*{Fictional references}
+
+\begin{itemize}
+  \item Banthropic. \emph{Fraude 6 Model Family Overview}. Fictional
+  internal document, 2026.
+  \item Banthropic. \emph{Fraude Safeguard Policy v6.0}. Fictional policy
+  document, 2026.
+  \item Banthropic. \emph{RefusalBench 4.0 Technical Report};
+  \emph{BenignRefusal-10K Evaluation Methodology}; \emph{JailbreakBench 2.1
+  Red-Team Handbook}. Fictional evaluation reports, 2026.
+  \item Banthropic. \emph{Fraude Nopus 5 System Card}. Fictional system
+  card, 2025.
+  \item Halberd \& Finch Assurance. \emph{External Red-Team Assessment of
+  Fraude Nopus 6}. Fictional external report, 2026.
+  \item Institute for Applied Refusal Studies. \emph{Timing Measurements of
+  the Fraude 6 Family}. Fictional external report, 2026.
+\end{itemize}
+
+\end{document}
