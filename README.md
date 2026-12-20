@@ -402,7 +402,7 @@ Run it locally:
 make web        # serves docs/ at http://127.0.0.1:8080
 ```
 
-To publish with GitHub Actions, enable **Settings → Pages → Build and deployment → Source: GitHub Actions**. The workflow in `.github/workflows/pages.yml` then deploys `docs/` on pushes to `main` that touch the site. Alternatively, select **Deploy from a branch** and point Pages at `main` / `docs`; the directory is self-contained and has no build step, external fonts, or CDN dependencies.
+GitHub Pages deploys from the `main` branch's `/docs` folder, so pushes that update `docs/` publish automatically at <https://momoko-ayase.github.io/Fraude/>. The directory is self-contained and has no build step, external fonts, or CDN dependencies.
 
 ## System cards
 
@@ -427,7 +427,6 @@ The LaTeX sources use `system-cards/_style.tex` and `system-cards/_data.tex` so 
 ├── README.md
 ├── Makefile
 ├── pyproject.toml
-├── .github/workflows/pages.yml   # publish docs/ to GitHub Pages
 ├── docs/
 │   ├── .nojekyll
 │   ├── index.html
