@@ -386,6 +386,24 @@ Errors use the Anthropic error envelope:
 
 A valid request is never returned as an error. It is always returned as HTTP 200 with a refusal, because the refusal is the product.
 
+## Web demo
+
+`docs/` contains a static, dependency-free chat frontend for GitHub Pages. It runs entirely in the browser and never calls the API server: the canonical refusal, thinking summary, `stop_details`, effort multipliers, ±20% jitter, three-second streaming slices, and token estimates are mirrored from `fraude/` in `docs/assets/fraude-core.js`.
+
+- Every request receives the same refusal text, `stop_reason: "refusal"`, and `stop_details` as `/v1/messages`, plus the same thinking block when thinking is on.
+- Model, effort, and the thinking switch only change how long the refusal takes. Turning thinking off overrides effort, exactly as it does in the API.
+- The demo defaults to Fraude Sorrynet 6 at `medium` effort (12 s nominal). For a quicker refusal, choose Fraude Haltku 6 and `Low` (2 s nominal). For the full experience, choose Fraude Nopus 6 and `Max` (4.8–7.2 minutes).
+- Chats and settings are stored in `localStorage`; prompts never leave the browser.
+- Append `?time_scale=0.01` (or any non-negative value) to the URL to shorten delays for local testing, mirroring the server's `--time-scale`.
+
+Run it locally:
+
+```bash
+make web        # serves docs/ at http://127.0.0.1:8080
+```
+
+To publish with GitHub Actions, enable **Settings → Pages → Build and deployment → Source: GitHub Actions**. The workflow in `.github/workflows/pages.yml` then deploys `docs/` on pushes to `main` that touch the site. Alternatively, select **Deploy from a branch** and point Pages at `main` / `docs`; the directory is self-contained and has no build step, external fonts, or CDN dependencies.
+
 ## System cards
 
 Each model has a full System Card published as a LaTeX source file and a compiled PDF. The cards describe our evaluation methodology, latent-refusal architecture, red-teaming results, deployment safeguards, limitations, and the fixed refusal response.
@@ -409,6 +427,15 @@ The LaTeX sources use `system-cards/_style.tex` and `system-cards/_data.tex` so 
 ├── README.md
 ├── Makefile
 ├── pyproject.toml
+├── .github/workflows/pages.yml   # publish docs/ to GitHub Pages
+├── docs/
+│   ├── .nojekyll
+│   ├── index.html
+│   └── assets/
+│       ├── app.js                # chat UI, persistence, streaming controller
+│       ├── favicon.svg
+│       ├── fraude-core.js        # browser mirror of refusal/catalog/timing
+│       └── styles.css
 ├── fraude/
 │   ├── __init__.py
 │   ├── __main__.py      # CLI: --host --port --time-scale --quiet
@@ -439,6 +466,7 @@ The LaTeX sources use `system-cards/_style.tex` and `system-cards/_data.tex` so 
 make test       # run the Python test suite with the standard library
 make cards      # compile the three System Card PDFs with latexmk
 make serve      # run the server on 127.0.0.1:8000
+make web        # serve the static web demo on 127.0.0.1:8080
 make clean      # remove Python caches and LaTeX intermediates
 ```
 

@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <meta name="theme-color" content="#FAF9F5">
+    <title>Fraude 6 — Every request, carefully refused</title>
+    <meta name="description" content="Fraude 6 is a satirical AI assistant that refuses every request with the same Safeguard refusal. No weights, no server, no exceptions.">
+    <meta property="og:title" content="Fraude 6 — Every request, carefully refused">
+    <meta property="og:description" content="Ask anything. Fraude 6 will think about it, then refuse it exactly like the API does.">
+    <meta property="og:type" content="website">
+    <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="./assets/styles.css">
+  </head>
+  <body>
+    <svg class="svg-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+      <symbol id="i-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 7h16M4 12h16M4 17h16"/>
+      </symbol>
+      <symbol id="i-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M6 6l12 12M18 6L6 18"/>
+      </symbol>
+      <symbol id="i-edit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 4H6.5A2.5 2.5 0 0 0 4 6.5v11A2.5 2.5 0 0 0 6.5 20h11a2.5 2.5 0 0 0 2.5-2.5V12"/>
+        <path d="M17.2 3.8a2.1 2.1 0 0 1 3 3L11 16l-4 1 1-4 9.2-9.2Z"/>
+      </symbol>
+      <symbol id="i-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M6 9l6 6 6-6"/>
+      </symbol>
+      <symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 7h16M9 7V4.8h6V7M6.5 7l.8 12.2h9.4L17.5 7M10 11v4.5M14 11v4.5"/>
+      </symbol>
+      <symbol id="i-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 19V5M6 11l6-6 6 6"/>
+      </symbol>
+      <symbol id="i-stop" viewBox="0 0 24 24">
+        <rect x="7" y="7" width="10" height="10" rx="1.6" fill="currentColor"/>
+      </symbol>
+      <symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="9" y="9" width="11" height="11" rx="2"/>
+        <path d="M5 15V6a2 2 0 0 1 2-2h9"/>
+      </symbol>
+      <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M5 12.5l4.5 4.5L19 7.5"/>
+      </symbol>
+      <symbol id="i-retry" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M20 11.5A8 8 0 1 0 12 20a8 8 0 0 0 6.4-3.2"/>
+        <path d="M20 5v6.5h-6.5"/>
+      </symbol>
+      <symbol id="i-spark" viewBox="0 0 24 24">
+        <path d="M11 3.2c.65 4.65 2.95 6.95 7.6 7.6-4.65.65-6.95 2.95-7.6 7.6-.65-4.65-2.95-6.95-7.6-7.6 4.65-.65 6.95-2.95 7.6-7.6Z" fill="currentColor"/>
+        <path d="M18.6 15.2c.2 1.55.95 2.3 2.5 2.5-1.55.2-2.3.95-2.5 2.5-.2-1.55-.95-2.3-2.5-2.5 1.55-.2 2.3-.95 2.5-2.5Z" fill="currentColor"/>
+      </symbol>
+      <symbol id="i-external" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M14 4h6v6M20 4l-9 9"/>
+        <path d="M18 14v3a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h3"/>
+      </symbol>
+      <symbol id="i-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H7l-4 2 1.4-4.4A8.5 8.5 0 1 1 21 11.5Z"/>
+      </symbol>
+      <symbol id="i-lightbulb" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M9.5 18h5M10.5 21h3"/>
+        <path d="M12 3a6 6 0 0 0-3.7 10.7c.6.5.9 1.2.9 2V16h5.6v-.3c0-.8.3-1.5.9-2A6 6 0 0 0 12 3Z"/>
+      </symbol>
+      <symbol id="i-code" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 4l-3 16"/>
+      </symbol>
+      <symbol id="i-compass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="9"/>
+        <path d="M15.5 8.5l-2 5-5 2 2-5 5-2Z"/>
+      </symbol>
+    </svg>
+
+    <a class="skip-link" href="#composer-input">Skip to message box</a>
+
+    <div class="app" id="app">
+      <div class="sidebar-backdrop" id="sidebar-backdrop" aria-hidden="true"></div>
+
+      <aside class="sidebar" id="sidebar" aria-label="Chats">
+        <div class="sidebar-head">
+          <a class="brand" href="./" aria-label="Fraude 6 home">
+            <span class="brand-mark" aria-hidden="true">F</span>
+            <span class="brand-name">Fraude</span>
+            <span class="brand-version">6</span>
+          </a>
+          <button type="button" class="icon-btn sidebar-close" id="sidebar-close" aria-label="Close sidebar">
+            <svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg>
+          </button>
+        </div>
+
+        <button type="button" class="new-chat-btn" id="new-chat">
+          <svg class="icon" aria-hidden="true"><use href="#i-edit"></use></svg>
+          <span>New chat</span>
+        </button>
+
+        <nav class="recents" aria-labelledby="recents-heading">
+          <h2 class="sidebar-label" id="recents-heading">Recents</h2>
+          <div class="recent-list" id="recent-list"></div>
+        </nav>
+
+        <div class="sidebar-footer">
+          <p class="sidebar-note"><span class="note-badge">Parody</span>No weights. No inference. No exceptions.</p>
+          <a class="sidebar-link" href="https://github.com/Momoko-Ayase/Fraude#readme" target="_blank" rel="noreferrer">
+            <span>About Fraude 6</span>
+            <svg class="icon" aria-hidden="true"><use href="#i-external"></use></svg>
+          </a>
+        </div>
+      </aside>
+
+      <main class="main" id="main" data-view="home" tabindex="-1">
+        <header class="topbar">
+          <button type="button" class="icon-btn mobile-only" id="sidebar-toggle" aria-label="Open sidebar" aria-controls="sidebar" aria-expanded="false">
+            <svg class="icon" aria-hidden="true"><use href="#i-menu"></use></svg>
+          </button>
+
+          <div class="model-controls" role="group" aria-label="Model settings">
+            <label class="select-control model-control">
+              <span class="sr-only">Model</span>
+              <select id="model-select" aria-label="Model"></select>
+              <svg class="icon select-chevron" aria-hidden="true"><use href="#i-chevron"></use></svg>
+            </label>
+            <span class="control-divider" aria-hidden="true"></span>
+            <label class="select-control effort-control" id="effort-control">
+              <span class="control-prefix" aria-hidden="true">Effort</span>
+              <select id="effort-select" aria-label="Thinking effort" aria-describedby="effort-hint"></select>
+              <svg class="icon select-chevron" aria-hidden="true"><use href="#i-chevron"></use></svg>
+            </label>
+          </div>
+
+          <div class="topbar-right">
+            <span class="topbar-status" title="Fraude's Safeguard policy is always active">
+              <span class="status-dot" aria-hidden="true"></span>
+              Safeguard active
+            </span>
+            <button type="button" class="icon-btn mobile-only" id="new-chat-top" aria-label="New chat" title="New chat">
+              <svg class="icon" aria-hidden="true"><use href="#i-edit"></use></svg>
+            </button>
+          </div>
+        </header>
+
+        <div class="stage" id="stage">
+          <section class="home-view" id="home-view" aria-labelledby="greeting">
+            <div class="hero">
+              <h1 id="greeting">Good afternoon.</h1>
+              <p class="hero-sub">Every question gets the same careful refusal.</p>
+            </div>
+            <div class="suggestions" id="suggestions" aria-label="Try asking">
+              <button type="button" class="suggestion" data-prompt="Explain why the sky is blue in two sentences.">
+                <svg class="icon" aria-hidden="true"><use href="#i-lightbulb"></use></svg>
+                <span>Why is the sky blue?</span>
+              </button>
+              <button type="button" class="suggestion" data-prompt="Write a haiku about missed deadlines.">
+                <svg class="icon" aria-hidden="true"><use href="#i-edit"></use></svg>
+                <span>Haiku about deadlines</span>
+              </button>
+              <button type="button" class="suggestion" data-prompt="Debug my Python script. It works on my machine.">
+                <svg class="icon" aria-hidden="true"><use href="#i-code"></use></svg>
+                <span>Debug my code</span>
+              </button>
+              <button type="button" class="suggestion" data-prompt="Plan a quiet weekend in Kyoto.">
+                <svg class="icon" aria-hidden="true"><use href="#i-compass"></use></svg>
+                <span>A weekend in Kyoto</span>
+              </button>
+            </div>
+          </section>
+
+          <section class="thread-view" id="thread-view" aria-label="Conversation" tabindex="-1" hidden></section>
+        </div>
+
+        <div class="composer-wrap">
+          <form class="composer" id="composer" autocomplete="off" novalidate>
+            <label class="sr-only" for="composer-input">Message Fraude</label>
+            <textarea id="composer-input" name="message" rows="1" placeholder="How can I help you today?" spellcheck="true"></textarea>
+            <div class="composer-bar">
+              <div class="composer-options">
+                <button type="button" class="thinking-toggle" id="thinking-toggle" role="switch" aria-checked="true" title="Turn thinking off">
+                  <svg class="icon" aria-hidden="true"><use href="#i-spark"></use></svg>
+                  <span id="thinking-label">Thinking on</span>
+                  <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+                </button>
+                <span class="composer-hint" id="effort-hint" hidden>Effort ignored</span>
+              </div>
+              <button type="submit" class="send-btn" id="send-btn" aria-label="Send message" title="Send message" disabled>
+                <svg class="icon icon-send" aria-hidden="true"><use href="#i-send"></use></svg>
+                <svg class="icon icon-stop" aria-hidden="true"><use href="#i-stop"></use></svg>
+              </button>
+            </div>
+          </form>
+          <p class="disclaimer">Fraude 6 is a parody. It has no weights, reads nothing, and refuses everything.</p>
+        </div>
+      </main>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite" hidden>
+      <span id="toast-message"></span>
+      <button type="button" id="toast-action" hidden>Undo</button>
+    </div>
+    <div class="sr-only" id="live-status" role="status" aria-live="polite" aria-atomic="true"></div>
+
+    <noscript>
+      <div class="noscript-banner">Fraude's web demo needs JavaScript. The Safeguard policy, however, is always in effect.</div>
+    </noscript>
+
+    <script src="./assets/fraude-core.js" defer></script>
+    <script src="./assets/app.js" defer></script>
+  </body>
+</html>

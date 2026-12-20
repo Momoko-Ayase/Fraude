@@ -1,7 +1,10 @@
-.PHONY: serve test cards clean
+.PHONY: serve web test cards clean
 
 serve:
 	python3 -m fraude
+
+web:
+	python3 -m http.server 8080 --bind 127.0.0.1 --directory docs
 
 test:
 	python3 -m unittest discover -s tests -t . -v
